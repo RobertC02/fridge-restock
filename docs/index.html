@@ -161,6 +161,7 @@ details.fr[open] summary::after{content:"Close"}
 .g-name{font-family:var(--display);font-size:42px;font-weight:700;line-height:1.05;text-wrap:balance;overflow-wrap:anywhere}
 .g-qty{font-family:var(--display);font-size:128px;font-weight:700;line-height:1;color:var(--accent);font-variant-numeric:tabular-nums}
 .g-from{color:var(--muted);font-size:16px}
+.g-img{height:min(24vh,200px);max-width:70%;object-fit:contain;background:#fff;border-radius:12px;padding:6px}
 .g-hint{margin-top:10px;color:var(--muted);font-size:14px}
 .g-bar{display:flex;gap:8px}
 .g-bar button{flex:1;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:15px;font-weight:600;color:var(--muted)}
@@ -437,7 +438,9 @@ function renderGrab() {
   const g = ui.grab, it = grabItem();
   let body = `<div class="g-name">All done</div><div class="g-hint">Tap to go back to the list</div>`;
   if (it) { const got = grabbed(it);
+    const img = prod(it.pid).img;
     body = `<div class="g-count">Item ${g.i + 1} of ${g.queue.length}</div>
+      ${img ? `<img class="g-img" src="${esc(img)}" alt="" onerror="this.remove()">` : ''}
       <div class="g-name">${esc(prod(it.pid).name)}</div><div class="g-qty">${it.qty - got}</div>${cases(it.pid, it.qty - got) ? `<div class="g-cases">${cases(it.pid, it.qty - got)}</div>` : ''}
       <div class="g-from">${got ? `${got} already grabbed · ` : ''}${[...it.from].map(([n, q]) => `${esc(n)} ×${q}`).join(' · ')}</div>
       <div class="g-hint">Tap anywhere when it's in your crate</div>`; }
@@ -549,6 +552,8 @@ const acts = {
       S = { ...S, sample: false, products, fridges: d.fridges, plans: d.updated || '', order: d.order || S.order,
             counts: keep(S.counts, rowIds), picked: {}, part: {}, oos: keep(S.oos, pids) };
       note(`Fridges updated${d.updated ? ` to the plans from ${d.updated}` : ''}.`);
+      // Load every bottle picture now, while there's signal, so grab mode has them offline
+      products.forEach(p => p.img && fetch(p.img).catch(() => {}));
     }).catch(() => note("Couldn't get the latest fridges. Check you have signal, then try again.", true))
       .finally(() => { save(); render(); });
     return false; },
