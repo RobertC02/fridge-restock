@@ -137,7 +137,10 @@ details.fr[open] summary::after{content:"Close"}
 .sh{border-top:1px dashed var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
 .line{display:flex;gap:6px;align-items:center}
 .line .btn{white-space:nowrap;flex:none}
-.rrow{display:grid;grid-template-columns:1fr 68px 40px;gap:6px}
+.rrow{display:grid;grid-template-columns:2.2ch 1fr 58px repeat(4,40px);gap:6px;align-items:center}
+.rrow select{grid-column:2/-1} /* full product name on its own line, buttons under it */
+.rrow input[type=number]{grid-column:3;padding:0 6px;text-align:center}
+.rrow + .rrow{border-top:1px dashed var(--line);padding-top:8px}
 .banner{background:var(--sunk);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
 .msg{font-size:14px;color:var(--ok)}
 .msg.bad{color:var(--short)}
@@ -349,10 +352,14 @@ function renderSetup() {
         ${f.shelves.map((sh, si) => `<div class="sh">
           <div class="line"><input id="s-${f.id}-${si}" value="${esc(sh.name)}" data-ch="sname" data-f="${fi}" data-s="${si}" aria-label="Shelf name">
             ${armBtn(`sdel:${fi}:${si}`, 'Remove shelf', 'btn small danger')}</div>
-          ${sh.rows.map(r => `<div class="rrow">
-            <select id="rp-${r.id}" data-ch="rprod" data-row="${r.id}" aria-label="Product in row">${opts(r.product)}</select>
+          ${sh.rows.map((r, ri) => { const at = `data-f="${fi}" data-s="${si}" data-r="${ri}"`; return `<div class="rrow">
+            <span class="idx">${ri + 1}</span>
+            <select id="rp-${r.id}" data-ch="rprod" data-row="${r.id}" aria-label="Product in row ${ri + 1}">${opts(r.product)}</select>
             <input id="rc-${r.id}" type="number" inputmode="numeric" min="1" max="48" value="${r.cap}" data-ch="rcap" data-row="${r.id}" aria-label="Bottles that fit">
-            <button class="icon" data-act="rdel" data-f="${fi}" data-s="${si}" data-row="${r.id}" aria-label="Remove row">✕</button></div>`).join('')}
+            <button class="icon" data-act="rmove" ${at} data-d="-1" aria-label="Move up"${si || ri ? '' : ' disabled'}>↑</button>
+            <button class="icon" data-act="rmove" ${at} data-d="1" aria-label="Move down"${si < f.shelves.length - 1 || ri < sh.rows.length - 1 ? '' : ' disabled'}>↓</button>
+            <button class="icon" data-act="rdup" ${at} aria-label="Add a copy of this row below it">+</button>
+            <button class="icon" data-act="rdel" data-f="${fi}" data-s="${si}" data-row="${r.id}" aria-label="Remove row">✕</button></div>`; }).join('')}
           <button class="btn small" data-act="radd" data-f="${fi}" data-s="${si}">Add row</button>
         </div>`).join('')}
         <div class="actions"><button class="btn small" data-act="sadd" data-f="${fi}">Add shelf</button>
@@ -360,17 +367,19 @@ function renderSetup() {
       </div></details>`).join('');
   return `${S.sample ? `<div class="banner"><p>These are <b>example fridges</b> so you can try the app. Edit them, or clear them and enter your own.</p>
       <div class="actions">${armBtn('clearsample', 'Clear the examples')}</div></div>` : ''}
+    <section class="card"><h2>Fridges</h2>
+      <p class="hint">Each row is one product and how many bottles fit. ↑ and ↓ move a row, and at the end of a shelf they move it onto the next shelf. + adds a copy just below it. The pick list adds rows of the same product together.</p>
+      ${fridges || '<p class="hint">No fridges yet.</p>'}
+      <button class="btn" data-act="fadd">Add fridge</button>
+    </section>
     <section class="card"><h2>Stockroom order</h2>
       <p class="hint">List products in the order you walk past them in the stockroom. The pick list follows this order.</p>
+      <details class="fr" data-fid="order"${ui.open === 'order' ? ' open' : ''}><summary><span>${S.products.length} products</span></summary><div class="fr-body">
       <p class="hint">The Case box is optional. Enter how many bottles come in a case and the pick list shows whole cases, like 1 case + 3. Leave it empty for single bottles.</p>
       <ul class="plist">${products}</ul>
       <div class="addrow"><input id="newp" placeholder="New product, e.g. Guinness 0.0" aria-label="New product name">
         <button class="btn" data-act="padd">Add</button></div>
-    </section>
-    <section class="card"><h2>Fridges</h2>
-      <p class="hint">Each row is one product and the number of bottles that fit in it. The same product can fill several rows; the pick list adds them together. Add row copies the row above it.</p>
-      ${fridges || '<p class="hint">No fridges yet.</p>'}
-      <button class="btn" data-act="fadd">Add fridge</button>
+      </div></details>
     </section>
     <section class="card"><h2>Grab mode voice</h2>
       <p class="hint">For a natural-sounding voice, download one on your iPhone first: Settings → Accessibility → Spoken Content → Voices → English. Pick one marked Enhanced or Premium, then choose it here. Best available picks the nicest one you have.</p>
@@ -517,6 +526,14 @@ const acts = {
   radd: b => { if (!S.products.length) { note('Add a product to the stockroom list first.', true); return; }
     const rows = S.fridges[+b.dataset.f].shelves[+b.dataset.s].rows, prev = rows[rows.length - 1];
     rows.push({ id: uid(), product: prev?.product ?? S.products[0].id, cap: prev?.cap ?? 8 }); edited(); },
+  // Move a row up or down; past the end of a shelf it goes to the next shelf
+  rmove: b => { const shs = S.fridges[+b.dataset.f].shelves, si = +b.dataset.s, ri = +b.dataset.r, d = +b.dataset.d, rows = shs[si].rows;
+    const j = ri + d;
+    if (j >= 0 && j < rows.length) [rows[ri], rows[j]] = [rows[j], rows[ri]];
+    else if (shs[si + d]) { const [r] = rows.splice(ri, 1); d < 0 ? shs[si + d].rows.push(r) : shs[si + d].rows.unshift(r); }
+    else return false; edited(); },
+  rdup: b => { const rows = S.fridges[+b.dataset.f].shelves[+b.dataset.s].rows, r = rows[+b.dataset.r];
+    rows.splice(+b.dataset.r + 1, 0, { id: uid(), product: r.product, cap: r.cap }); edited(); },
   rdel: b => { const sh = S.fridges[+b.dataset.f].shelves[+b.dataset.s]; sh.rows = sh.rows.filter(r => r.id !== b.dataset.row);
     delete S.counts[b.dataset.row]; edited(); },
   copy: () => { const text = JSON.stringify({ products: S.products, fridges: S.fridges });
