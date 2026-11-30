@@ -1,5 +1,5 @@
 {
- "updated": "9 Nov 2026 (all 4 fridges)",
+ "updated": "30 Nov 2026 (fridges renamed)",
  "order": "stockroom sheet 9 Nov 2026",
  "products": [
   {
@@ -411,7 +411,7 @@
  "fridges": [
   {
    "id": "fridge-1",
-   "name": "Fridge 1",
+   "name": "Fridge 1 - Glasswash",
    "shelves": [
     {
      "name": "Shelf 1",
@@ -872,7 +872,7 @@
   },
   {
    "id": "fridge-2",
-   "name": "Fridge 2",
+   "name": "Fridge 2 - Middle",
    "shelves": [
     {
      "name": "Shelf 1",
@@ -1333,7 +1333,7 @@
   },
   {
    "id": "fridge-3",
-   "name": "Fridge 3",
+   "name": "Fridge 3 - Alcohol 3",
    "shelves": [
     {
      "name": "Shelf 1",
@@ -1784,7 +1784,7 @@
   },
   {
    "id": "fridge-4",
-   "name": "Fridge 4",
+   "name": "Fridge 4 - iOrders",
    "shelves": [
     {
      "name": "Shelf 1",
