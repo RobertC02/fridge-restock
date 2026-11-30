@@ -177,7 +177,7 @@ function sample() {
              'Coke','Diet Coke','J2O Orange & Passion','Fever-Tree Tonic','Fever-Tree Light Tonic','Fentimans Ginger Beer']
     .map(name => ({ id: uid(), name }));
   const row = (n, cap) => ({ id: uid(), product: P.find(p => p.name === n).id, cap });
-  const s = { sample: true, products: P, counts: {}, picked: {}, tab: 'count', fridge: 0, fridges: [
+  const s = { sample: true, products: P, counts: {}, got: {}, tab: 'count', fridge: 0, fridges: [
     { id: uid(), name: 'Back bar 1', shelves: [
       { name: 'Top', rows: [row('Peroni', 8), row('Peroni', 8), row('Corona', 6)] },
       { name: 'Middle', rows: [row('Kopparberg Strawberry & Lime', 6), row('Old Mout Berries & Cherries', 6)] },
@@ -209,7 +209,6 @@ const isOos = pid => !!S.oos?.[pid];
 // Which fridges the pick list covers; none chosen means all of them
 const scope = () => (S.scope || []).filter(id => S.fridges.some(f => f.id === id));
 const inScope = f => { const s = scope(); return !s.length || s.includes(f.id); };
-const tk = pid => `${pid}@${[...scope()].sort().join(',') || 'all'}`; // ticks belong to one fridge selection
 const fridgeNeed = f => f.shelves.reduce((t, sh) => t + sh.rows.reduce((u, r) => u + (isOos(r.product) ? 0 : need(r)), 0), 0);
 const groups = sh => { const m = new Map(); sh.rows.forEach(r => m.set(r.product, [...(m.get(r.product) || []), r])); return [...m.values()]; };
 const shortRows = f => f.shelves.reduce((n, sh) => n + groups(sh).filter(g => !isOos(g[0].product) && g.some(r => need(r) > 0)).length, 0);
@@ -220,8 +219,8 @@ function pickList() {
     if (!inScope(f)) continue;
     const n = need(r);
     if (!n || !prod(r.product) || isOos(r.product)) continue;
-    const it = by.get(r.product) || { pid: r.product, qty: 0, from: new Map() };
-    it.qty += n;
+    const it = by.get(r.product) || { pid: r.product, qty: 0, from: new Map(), by: {} };
+    it.qty += n; it.by[f.id] = (it.by[f.id] || 0) + n;
     it.from.set(f.name, (it.from.get(f.name) || 0) + n);
     by.set(r.product, it);
   }
@@ -283,7 +282,11 @@ const cases = (pid, n) => { const c = prod(pid)?.case; if (!c || n < c) return '
   const k = Math.floor(n / c), r = n % c; return `${k} case${k > 1 ? 's' : ''}${r ? ` + ${r}` : ''}`; };
 
 // Grabbed so far: a full tick, or a partial number when the crate couldn't take them all
-const grabbed = i => { const k = tk(i.pid); return S.picked[k] ? i.qty : Math.min(S.part?.[k] || 0, i.qty); };
+// Grabs are kept per fridge, so they count on any list that includes that fridge (All fridges or just one)
+const grabbed = i => Object.entries(i.by).reduce((t, [fid, q]) => t + Math.min(S.got?.[i.pid]?.[fid] || 0, q), 0);
+function setGrabbed(i, n) { const g = ((S.got ??= {})[i.pid] ??= {}); // fill the fridges in order
+  for (const [fid, q] of Object.entries(i.by)) { const k = Math.max(0, Math.min(n, q)); n -= k; if (k) g[fid] = k; else delete g[fid]; } }
+const item = pid => pickList().find(i => i.pid === pid);
 const isDone = i => grabbed(i) >= i.qty;
 
 function pickItem(i) {
@@ -475,9 +478,9 @@ const acts = {
   undo: () => { if (!undoStack.length) return false;
     S = { ...JSON.parse(undoStack.pop()), tab: S.tab, fridge: S.fridge, scope: S.scope }; ui.armed = null; ui.edit = null; },
   gstart: () => { ui.grab = { queue: pickList().filter(i => !isDone(i)).map(i => i.pid), i: 0 }; mediaOn(); sayCurrent(); },
-  gnext: () => { const it = grabItem(); if (it) { const k = tk(it.pid); S.picked[k] = true; delete S.part?.[k]; }
+  gnext: () => { const it = grabItem(); if (it) setGrabbed(it, it.qty);
     ui.grab.i++; settle(); sayCurrent(); },
-  gback: () => { if (!ui.grab.i) return false; ui.grab.i--; delete S.picked[tk(ui.grab.queue[ui.grab.i])]; sayCurrent(); },
+  gback: () => { if (!ui.grab.i) return false; ui.grab.i--; const it = grabItem(); if (it) setGrabbed(it, 0); sayCurrent(); },
   gskip: () => { ui.grab.i++; settle(); sayCurrent(); },
   grepeat: () => { sayCurrent(); return false; },
   vtest: () => { speak('Fever-Tree Tonic. 27.'); return false; },
@@ -489,17 +492,15 @@ const acts = {
     for (const id of b.dataset.rows.split(',')) { const r = findRow(id), k = Math.min(r.cap, left); left -= k;
       if (k) S.counts[id] = r.cap - k; else delete S.counts[id]; } },
   fullfridge: () => S.fridges[S.fridge].shelves.forEach(sh => sh.rows.forEach(r => delete S.counts[r.id])),
-  pick: b => { const k = tk(b.dataset.pid); S.picked[k] = !S.picked[k]; delete S.part?.[k]; ui.edit = null; },
+  pick: b => { const i = item(b.dataset.pid); setGrabbed(i, isDone(i) ? 0 : i.qty); ui.edit = null; },
   qty: b => { ui.edit = ui.edit === b.dataset.pid ? null : b.dataset.pid; },
-  got: b => { const k = tk(b.dataset.pid), q = +b.dataset.q, n = Math.max(0, Math.min(q, +b.dataset.n));
-    S.part ??= {}; delete S.part[k]; S.picked[k] = n >= q;
-    if (n > 0 && n < q) S.part[k] = n; if (n >= q) ui.edit = null; },
-  oos: b => { (S.oos ??= {})[b.dataset.pid] = true; delete S.picked[tk(b.dataset.pid)]; delete S.part?.[tk(b.dataset.pid)]; },
+  got: b => { const i = item(b.dataset.pid); setGrabbed(i, +b.dataset.n); if (isDone(i)) ui.edit = null; },
+  oos: b => { (S.oos ??= {})[b.dataset.pid] = true; delete S.got?.[b.dataset.pid]; },
   scope: b => { const id = b.dataset.fid, s = scope();
     S.scope = !id ? [] : s.includes(id) ? s.filter(x => x !== id) : [...s, id]; },
   instock: b => { delete S.oos?.[b.dataset.pid]; },
-  newnight: b => { if (!armed(b.dataset.key)) return false; S.counts = {}; S.picked = {}; S.part = {}; S.fridge = 0; S.tab = 'count'; scrollTo(0, 0); },
-  clearsample: b => { if (!armed(b.dataset.key)) return false; S = { products: [], fridges: [], counts: {}, picked: {}, tab: 'setup', fridge: 0 }; },
+  newnight: b => { if (!armed(b.dataset.key)) return false; S.counts = {}; S.got = {}; S.fridge = 0; S.tab = 'count'; scrollTo(0, 0); },
+  clearsample: b => { if (!armed(b.dataset.key)) return false; S = { products: [], fridges: [], counts: {}, got: {}, tab: 'setup', fridge: 0 }; },
   padd: () => { const el = document.getElementById('newp'), name = el.value.trim(); if (!name) return false;
     S.products.push({ id: uid(), name }); edited(); },
   pmove: b => { const i = S.products.findIndex(p => p.id === b.dataset.pid), j = i + +b.dataset.d;
@@ -540,7 +541,7 @@ const acts = {
       const at = id => pos.has(id) ? pos.get(id) : 1e4 + d.products.findIndex(p => p.id === id);
       products.sort((a, b) => at(a.id) - at(b.id));
       S = { ...S, sample: false, products, fridges: d.fridges, plans: d.updated || '', order: d.order || S.order,
-            counts: keep(S.counts, rowIds), picked: {}, part: {}, oos: keep(S.oos, pids) };
+            counts: keep(S.counts, rowIds), got: {}, oos: keep(S.oos, pids) };
       note(`Fridges updated${d.updated ? ` to the plans from ${d.updated}` : ''}.`);
       // Load every bottle picture now, while there's signal, so grab mode has them offline
       products.forEach(p => p.img && fetch(p.img).catch(() => {}));
@@ -550,7 +551,7 @@ const acts = {
   restore: b => { let d; try { d = JSON.parse(document.getElementById('restore').value); } catch {}
     if (!d || !Array.isArray(d.products) || !Array.isArray(d.fridges)) { ui.armed = null; note("That doesn't look like a backup from this app.", true); return; }
     if (!armed(b.dataset.key)) return false;
-    S = { products: d.products, fridges: d.fridges, counts: {}, picked: {}, tab: 'setup', fridge: 0 }; note('Backup restored.'); },
+    S = { products: d.products, fridges: d.fridges, counts: {}, got: {}, tab: 'setup', fridge: 0 }; note('Backup restored.'); },
 };
 const changes = {
   pname: t => { const p = prod(t.dataset.pid), v = t.value.trim(); if (v) p.name = v; },
@@ -578,6 +579,11 @@ main.addEventListener('change', e => { const t = e.target; if (!changes[t.datase
 main.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'newp') { apply(() => acts.padd()); document.getElementById('newp').focus(); } });
 main.addEventListener('toggle', e => { if (e.target.matches('details.fr')) { if (e.target.open) ui.open = e.target.dataset.fid; else if (ui.open === e.target.dataset.fid) ui.open = null; } }, true);
 
+// Older versions kept ticks per fridge choice ("pid@fridge-1,fridge-2" or "pid@all"); move them to per fridge
+if (S.picked || S.part) { const was = S.scope;
+  for (const [k, n] of [...Object.entries(S.part || {}), ...Object.entries(S.picked || {}).filter(e => e[1]).map(([k]) => [k, 1e9])]) {
+    const [pid, sc] = k.split('@'); S.scope = sc === 'all' ? [] : sc.split(','); const i = item(pid); if (i) setGrabbed(i, n); }
+  S.scope = was; delete S.picked; delete S.part; save(); }
 render();
 // Offline support when hosted on its own site; harmlessly fails inside a preview frame.
 if ('serviceWorker' in navigator && isSecureContext) {
