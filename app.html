@@ -326,7 +326,7 @@ function renderPick() {
     : `<div class="empty">Nothing to grab for ${forWhat}.</div>`;
   const outs = S.products.filter(p => isOos(p.id));
   const outList = outs.length ? `<section class="card"><h2>Out of stock</h2>
-      <p class="hint">Left off the list until you mark them back in stock. Starting a new bottling up keeps these.</p>
+      <p class="hint">Left off the list until you mark them back in stock. Starting a new bottling up list keeps these.</p>
       <ul class="plist">${outs.map(p => `<li class="line"><span class="pname" style="flex:1">${esc(p.name)}</span>
         <button class="btn small" data-act="instock" data-pid="${p.id}">Back in stock</button></li>`).join('')}</ul></section>` : '';
   return `<div class="label">Grabbing for</div>
@@ -336,8 +336,8 @@ function renderPick() {
     ${items.some(i => !isDone(i)) ? `<button class="btn primary" data-act="gstart">Grab mode: one at a time${S.mute ? '' : ', read aloud'}</button>` : ''}
     ${list}
     ${outList}
-    <div class="actions">${armBtn('newnight', 'Start a new bottling up')}</div>
-    <p class="hint">Starting a new bottling up sets every row back to full and clears the ticks.</p>`;
+    <div class="actions">${armBtn('newnight', 'Start a new bottling up list')}</div>
+    <p class="hint">Starting a new bottling up list sets every row back to full and clears the ticks.</p>`;
 }
 
 function renderSetup() {
