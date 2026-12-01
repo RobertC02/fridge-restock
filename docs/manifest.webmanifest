@@ -1,6 +1,6 @@
 {
-  "name": "Fridge Restock",
-  "short_name": "Restock",
+  "name": "Bottling Up",
+  "short_name": "Bottling Up",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#11161b",

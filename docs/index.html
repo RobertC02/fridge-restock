@@ -4,11 +4,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Restock">
+<meta name="apple-mobile-web-app-title" content="Bottling Up">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.png">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}</style>
-<title>Fridge Restock</title>
+<title>Bottling Up</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
@@ -178,7 +178,7 @@ details.fr[open] summary::after{content:"Close"}
 </style>
 
 <header class="top"><div class="top-in">
-  <div class="brand">Fridge Restock</div>
+  <div class="brand">Bottling Up</div>
   <div class="top-right"><button class="undo" id="undo" data-act="undo" disabled>Undo</button>
     <button class="tally" id="tally" data-act="tab" data-tab="pick"></button></div>
 </div><div class="chips shelfbar" id="shelfbar" role="group" aria-label="Jump to shelf"></div></header>
@@ -336,7 +336,7 @@ function renderPick() {
     : `<div class="empty">Nothing to grab for ${forWhat}.</div>`;
   const outs = S.products.filter(p => isOos(p.id));
   const outList = outs.length ? `<section class="card"><h2>Out of stock</h2>
-      <p class="hint">Left off the list until you mark them back in stock. Starting a new night keeps these.</p>
+      <p class="hint">Left off the list until you mark them back in stock. Starting a new bottling up keeps these.</p>
       <ul class="plist">${outs.map(p => `<li class="line"><span class="pname" style="flex:1">${esc(p.name)}</span>
         <button class="btn small" data-act="instock" data-pid="${p.id}">Back in stock</button></li>`).join('')}</ul></section>` : '';
   return `<div class="label">Grabbing for</div>
@@ -346,8 +346,8 @@ function renderPick() {
     ${items.some(i => !isDone(i)) ? `<button class="btn primary" data-act="gstart">Grab mode: one at a time${S.mute ? '' : ', read aloud'}</button>` : ''}
     ${list}
     ${outList}
-    <div class="actions">${armBtn('newnight', 'Start a new night')}</div>
-    <p class="hint">Starting a new night sets every row back to full and clears the ticks.</p>`;
+    <div class="actions">${armBtn('newnight', 'Start a new bottling up')}</div>
+    <p class="hint">Starting a new bottling up sets every row back to full and clears the ticks.</p>`;
 }
 
 function renderSetup() {
@@ -424,7 +424,7 @@ function render() {
   const items = pickList(), total = items.reduce((t, i) => t + i.qty - grabbed(i), 0);
   const left = items.filter(i => !isDone(i)).length;
   document.getElementById('tally').innerHTML = `<b>${total}</b> to grab`;
-  document.querySelector('.brand').textContent = S.tab === 'count' && S.fridges[S.fridge]?.name || 'Fridge Restock';
+  document.querySelector('.brand').textContent = S.tab === 'count' && S.fridges[S.fridge]?.name || 'Bottling Up';
   document.getElementById('tabs').innerHTML = [['count', 'Count'], ['pick', 'Pick list'], ['setup', 'Setup']].map(([t, l]) =>
     `<button data-act="tab" data-tab="${t}"${S.tab === t ? ' aria-current="page"' : ''}>${l}${t === 'pick' && left ? `<span class="badge">${left}</span>` : ''}</button>`).join('');
   document.getElementById('undo').disabled = !undoStack.length;
@@ -448,7 +448,7 @@ const englishVoices = () => { try { return speechSynthesis.getVoices().filter(v 
 const voiceScore = v => (/premium/i.test(v.name) ? 4 : /enhanced/i.test(v.name) ? 2 : 0) + (/en[-_]GB/i.test(v.lang) ? 1 : 0);
 const pickVoice = () => { const vs = englishVoices(); return vs.find(v => v.voiceURI === S.voice) || [...vs].sort((a, b) => voiceScore(b) - voiceScore(a))[0]; };
 try { speechSynthesis.addEventListener('voiceschanged', () => { if (S.tab === 'setup') render(); }); } catch {}
-const setMeta = title => { try { navigator.mediaSession.metadata = new MediaMetadata({ title, artist: 'Fridge Restock' }); } catch {} };
+const setMeta = title => { try { navigator.mediaSession.metadata = new MediaMetadata({ title, artist: 'Bottling Up' }); } catch {} };
 // Read names the way you'd say them: "Bt Becks 4%" is just "Becks", "Cart Orange Juice" is "Carton Orange Juice"
 const spoken = n => n.replace(/^Bt\s+/i, '').replace(/^Cart\s+/i, 'Carton ').replace(/^BIB\s+/i, 'Bag in box ')
   .replace(/\s*\d+(\.\d+)?%/g, '').replace(/\s*\d+\s*ml\b/gi, '').replace(/^500\s+/, '').replace(/\s*\/\s*/g, ' or ').trim();
