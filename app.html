@@ -442,9 +442,10 @@ const spoken = n => n.replace(/^Bt\s+/i, '').replace(/^Cart\s+/i, 'Carton ').rep
   .replace(/\s*\d+(\.\d+)?%/g, '').replace(/\s*\d+\s*ml\b/gi, '').replace(/^500\s+/, '').replace(/\s*\/\s*/g, ' or ').trim();
 function sayCurrent() {
   const it = grabItem();
-  if (!it) { speak('All done. Nothing left to grab.'); setMeta('All done'); return; }
+  const say = t => S.mute || speak(t); // muted: stay silent so your music keeps playing
+  if (!it) { say('All done. Nothing left to grab.'); setMeta('All done'); return; }
   const got = grabbed(it), left = it.qty - got, name = spoken(prod(it.pid).name), cs = cases(it.pid, left);
-  speak(`${name}. ${left}${got ? ' more' : ''}.${cs ? ` That's ${cs.replace('+', 'and')}.` : ''}`); setMeta(`${name} × ${left}`);
+  say(`${name}. ${left}${got ? ' more' : ''}.${cs ? ` That's ${cs.replace('+', 'and')}.` : ''}`); setMeta(`${name} × ${left}`);
 }
 function renderGrab() {
   const el = document.getElementById('grab'); el.hidden = !ui.grab;
@@ -459,7 +460,8 @@ function renderGrab() {
       <div class="g-from">${got ? `${got} already grabbed · ` : ''}${[...it.from].map(([n, q]) => `${esc(n)} ×${q}`).join(' · ')}</div>
       <div class="g-hint">Tap anywhere when it's in your crate</div>`; }
   el.innerHTML = `<button class="g-main" data-act="${it ? 'gnext' : 'gstop'}">${body}</button>
-    <div class="g-bar"><button data-act="gback"${g.i ? '' : ' disabled'}>Back</button><button data-act="grepeat">Repeat</button>
+    <div class="g-bar"><button data-act="gback"${g.i ? '' : ' disabled'}>Back</button><button data-act="grepeat"${S.mute ? ' disabled' : ''}>Repeat</button>
+      <button data-act="gmute" aria-pressed="${!!S.mute}">${S.mute ? 'Unmute' : 'Mute'}</button>
       <button data-act="gskip"${it ? '' : ' disabled'}>Skip</button><button data-act="gstop">Stop</button></div>`;
 }
 
@@ -476,7 +478,7 @@ function silentUrl() {
 const keepAwake = () => navigator.wakeLock?.request('screen').then(l => { lock = l; }).catch(() => {});
 const MEDIA = [['pause', 'gnext'], ['play', 'gnext'], ['nexttrack', 'gnext'], ['previoustrack', 'gback']];
 function mediaOn() {
-  try { audio ??= Object.assign(new Audio(silentUrl()), { loop: true }); audio.play().catch(() => {}); } catch {}
+  if (!S.mute) try { audio ??= Object.assign(new Audio(silentUrl()), { loop: true }); audio.play().catch(() => {}); } catch {}
   for (const [a, f] of MEDIA) try { navigator.mediaSession.setActionHandler(a, () => { run(f); audio?.play().catch(() => {}); }); } catch {}
   keepAwake();
 }
@@ -493,17 +495,19 @@ const edited = () => { S.sample = false; };
 const note = (msg, bad = false) => { ui.msg = msg; ui.bad = bad; };
 
 const undoStack = [];
-const dataKey = () => JSON.stringify({ ...S, tab: 0, fridge: 0, scope: 0 }); // screen position isn't undoable
+const dataKey = () => JSON.stringify({ ...S, tab: 0, fridge: 0, scope: 0, mute: 0 }); // screen position isn't undoable
 
 const acts = {
   undo: () => { if (!undoStack.length) return false;
-    S = { ...JSON.parse(undoStack.pop()), tab: S.tab, fridge: S.fridge, scope: S.scope }; ui.armed = null; ui.edit = null; },
+    S = { ...JSON.parse(undoStack.pop()), tab: S.tab, fridge: S.fridge, scope: S.scope, mute: S.mute }; ui.armed = null; ui.edit = null; },
   gstart: () => { ui.grab = { queue: pickList().filter(i => !isDone(i)).map(i => i.pid), i: 0 }; mediaOn(); sayCurrent(); },
   gnext: () => { const it = grabItem(); if (it) setGrabbed(it, it.qty);
     ui.grab.i++; settle(); sayCurrent(); },
   gback: () => { if (!ui.grab.i) return false; ui.grab.i--; const it = grabItem(); if (it) setGrabbed(it, 0); sayCurrent(); },
   gskip: () => { ui.grab.i++; settle(); sayCurrent(); },
   grepeat: () => { sayCurrent(); return false; },
+  // The silent loop (for AirPods buttons) takes over the phone's audio, so muting stops it too.
+  gmute: () => { S.mute = !S.mute; if (S.mute) { try { audio?.pause(); speechSynthesis.cancel(); } catch {} } else { mediaOn(); sayCurrent(); } },
   vtest: () => { speak('Fever-Tree Tonic. 27.'); return false; },
   gstop: () => { ui.grab = null; mediaOff(); },
   tab: b => { S.tab = b.dataset.tab; ui.msg = ''; scrollTo(0, 0); },
