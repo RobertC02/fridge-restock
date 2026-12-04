@@ -76,7 +76,7 @@ main{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:18px;
 .chip .n{min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--short);color:var(--surface);font-family:var(--display);font-size:15px;line-height:20px;text-align:center}
 
 .shelf{display:flex;flex-direction:column;gap:8px}
-.shelfbar{max-width:640px;margin:10px auto 0}
+.shelfbar{max-width:640px;margin:8px auto 0}
 .shelfbar:empty{display:none}
 .shelfbar .chip{height:36px}
 .row{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
@@ -165,6 +165,8 @@ details.fr[open] summary::after{content:"Close"}
   padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .grab[hidden]{display:none}
+.grab{touch-action:none;overscroll-behavior:contain}
+html:has(.grab:not([hidden])){overflow:hidden}
 .g-main{flex:1;width:100%;border:1px solid var(--line);border-radius:18px;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center}
 .g-count{font-family:var(--display);font-size:16px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
 .g-name{font-family:var(--display);font-size:42px;font-weight:700;line-height:1.05;text-wrap:balance;overflow-wrap:anywhere}
@@ -181,7 +183,8 @@ details.fr[open] summary::after{content:"Close"}
   <div class="brand">Bottling Up</div>
   <div class="top-right"><button class="undo" id="undo" data-act="undo" disabled>Undo</button>
     <button class="tally" id="tally" data-act="tab" data-tab="pick"></button></div>
-</div><div class="chips shelfbar" id="shelfbar" role="group" aria-label="Jump to shelf"></div></header>
+</div><div class="chips shelfbar" id="fridgebar" role="group" aria-label="Fridges"></div>
+<div class="chips shelfbar" id="shelfbar" role="group" aria-label="Jump to shelf"></div></header>
 <main id="main"></main>
 <nav class="tabs" aria-label="Sections"><div class="tabs-in" id="tabs"></div></nav>
 <div class="grab" id="grab" role="dialog" aria-label="Grab mode" hidden></div>
@@ -245,7 +248,8 @@ function pickList() {
     by.set(r.product, it);
   }
   const order = id => S.products.findIndex(p => p.id === id);
-  return [...by.values()].sort((a, b) => order(a.pid) - order(b.pid));
+  // "Biggest first" puts cases at the top; sorted by the full amount so items don't jump about as you tick them
+  return [...by.values()].sort((a, b) => (S.sort === 'big' ? b.qty - a.qty : 0) || order(a.pid) - order(b.pid));
 }
 
 // Two-tap confirm (the artifact viewer blocks confirm())
@@ -281,14 +285,11 @@ function renderCount() {
   if (!S.fridges.length) return `<div class="empty">No fridges yet. Add them in Setup.</div>`;
   S.fridge = Math.min(S.fridge, S.fridges.length - 1);
   const f = S.fridges[S.fridge], last = S.fridge === S.fridges.length - 1;
-  const chips = S.fridges.map((x, i) => { const n = shortRows(x);
-    return `<button class="chip" data-act="fridge" data-i="${i}" aria-pressed="${i === S.fridge}">${esc(x.name)}${n ? `<span class="n">${n}</span>` : ''}</button>`; }).join('');
   const shelves = f.shelves.map((sh, si) => `<section class="shelf" id="shelf-${si}">
     <div class="label">${esc(sh.name)}</div>
     ${groups(sh).map(card).join('') || `<div class="hint">No rows on this shelf yet.</div>`}
   </section>`).join('');
-  return `<div class="chips" role="group" aria-label="Fridges">${chips}</div>
-    <p class="hint">Tap how many bottles each row needs. Every row starts at 0, so skip the full ones.</p>
+  return `<p class="hint">Tap how many bottles each row needs. Every row starts at 0, so skip the full ones.</p>
     ${shelves || `<div class="empty">This fridge has no shelves yet. Add them in Setup.</div>`}
     <div class="actions">
       <button class="btn" data-act="fullfridge">Mark ${esc(f.name)} full</button>
@@ -342,7 +343,10 @@ function renderPick() {
   return `<div class="label">Grabbing for</div>
     <div class="chips wrap" role="group" aria-label="Fridges to grab for">${chips}</div>
     <div class="summary"><span class="big">${left}</span><span>bottles left to grab for ${forWhat}${left < total ? ` (of ${total})` : ''}, ${items.length} product${items.length === 1 ? '' : 's'}</span></div>
-    ${items.length ? `<p class="hint">In stockroom order. Tap an item once it's in your crate, or tap its number if you could only take some. ${done} of ${items.length} done.</p>` : ''}
+    ${items.length ? `<div class="chips" role="group" aria-label="Sort the list">
+      <button class="chip" data-act="sort" data-v="" aria-pressed="${S.sort !== 'big'}">Stockroom order</button>
+      <button class="chip" data-act="sort" data-v="big" aria-pressed="${S.sort === 'big'}">Biggest first</button></div>
+    <p class="hint">${S.sort === 'big' ? 'Biggest amounts first.' : 'In the order you walk the stockroom.'} Tap an item once it's in your crate, or tap its number if you could only take some. ${done} of ${items.length} done.</p>` : ''}
     ${items.some(i => !isDone(i)) ? `<button class="btn primary" data-act="gstart">Grab mode: one at a time${S.mute ? '' : ', read aloud'}</button>` : ''}
     ${list}
     ${outList}
@@ -424,12 +428,14 @@ function render() {
   const items = pickList(), total = items.reduce((t, i) => t + i.qty - grabbed(i), 0);
   const left = items.filter(i => !isDone(i)).length;
   document.getElementById('tally').innerHTML = `<b>${total}</b> to grab`;
-  document.querySelector('.brand').textContent = S.tab === 'count' && S.fridges[S.fridge]?.name || 'Bottling Up';
   document.getElementById('tabs').innerHTML = [['count', 'Count'], ['pick', 'Pick list'], ['setup', 'Setup']].map(([t, l]) =>
     `<button data-act="tab" data-tab="${t}"${S.tab === t ? ' aria-current="page"' : ''}>${l}${t === 'pick' && left ? `<span class="badge">${left}</span>` : ''}</button>`).join('');
   document.getElementById('undo').disabled = !undoStack.length;
-  // Shelf buttons in the header on the Count screen, to jump straight to a shelf
-  const f = S.tab === 'count' && S.fridges[S.fridge];
+  // Fridge and shelf buttons stay in the header on the Count screen
+  const f = S.tab === 'count' && S.fridges[S.fridge], fb = document.getElementById('fridgebar');
+  fb.innerHTML = f ? S.fridges.map((x, i) => { const n = shortRows(x);
+    return `<button class="chip" data-act="fridge" data-i="${i}" aria-pressed="${i === S.fridge}">${esc(x.name)}${n ? `<span class="n">${n}</span>` : ''}</button>`; }).join('') : '';
+  if (f) showChip(fb, fb.children[S.fridge]);
   document.getElementById('shelfbar').innerHTML = f && f.shelves.length > 1 ? f.shelves.map((sh, si) => { const n = shelfShort(sh);
     return `<button class="chip" data-act="shelf" data-s="${si}">${esc(sh.name)}${n ? `<span class="n">${n}</span>` : ''}</button>`; }).join('') : '';
   markShelf();
@@ -507,11 +513,11 @@ const edited = () => { S.sample = false; };
 const note = (msg, bad = false) => { ui.msg = msg; ui.bad = bad; };
 
 const undoStack = [];
-const dataKey = () => JSON.stringify({ ...S, tab: 0, fridge: 0, scope: 0, mute: 0 }); // screen position isn't undoable
+const dataKey = () => { const { tab, fridge, scope, mute, sort, ...d } = S; return JSON.stringify(d); }; // screen position isn't undoable
 
 const acts = {
   undo: () => { if (!undoStack.length) return false;
-    S = { ...JSON.parse(undoStack.pop()), tab: S.tab, fridge: S.fridge, scope: S.scope, mute: S.mute }; ui.armed = null; ui.edit = null; },
+    S = { ...JSON.parse(undoStack.pop()), tab: S.tab, fridge: S.fridge, scope: S.scope, mute: S.mute, sort: S.sort }; ui.armed = null; ui.edit = null; },
   gstart: () => { ui.grab = { queue: pickList().filter(i => !isDone(i)).map(i => i.pid), i: 0 }; mediaOn(); sayCurrent(); },
   gnext: () => { const it = grabItem(); if (it) setGrabbed(it, it.qty);
     ui.grab.i++; settle(); sayCurrent(); },
@@ -535,6 +541,7 @@ const acts = {
   qty: b => { ui.edit = ui.edit === b.dataset.pid ? null : b.dataset.pid; },
   got: b => { const i = item(b.dataset.pid); setGrabbed(i, +b.dataset.n); if (isDone(i)) ui.edit = null; },
   oos: b => { (S.oos ??= {})[b.dataset.pid] = true; delete S.got?.[b.dataset.pid]; },
+  sort: b => { S.sort = b.dataset.v; },
   scope: b => { const id = b.dataset.fid, s = scope();
     S.scope = !id ? [] : s.includes(id) ? s.filter(x => x !== id) : [...s, id]; },
   instock: b => { delete S.oos?.[b.dataset.pid]; },
@@ -632,7 +639,9 @@ function markShelf() { const bar = document.getElementById('shelfbar'); if (!bar
   const atEnd = scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
   const cur = atEnd ? secs.length - 1 : Math.max(0, secs.filter(x => x.getBoundingClientRect().top <= below).length - 1);
   [...bar.children].forEach((c, i) => c.setAttribute('aria-pressed', i === cur));
-  const c = bar.children[cur], x = c.offsetLeft - bar.offsetLeft;
+  showChip(bar, bar.children[cur]); }
+// Scroll a header button row so the chosen button is in view
+function showChip(bar, c) { const x = c.offsetLeft - bar.offsetLeft;
   if (x < bar.scrollLeft || x + c.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = x - 16; }
 addEventListener('scroll', markShelf, { passive: true });
 

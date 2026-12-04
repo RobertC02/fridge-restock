@@ -20,9 +20,10 @@ The owner's iPhone has the app saved to its home screen, where the icon is still
    - Every row starts as "Full" (0 needed), so the user only touches the rows that are short.
    - Rows holding 12 bottles or fewer get a grid of number buttons. Bigger rows get a − / + / +N / Full stepper.
    - Several rows of the same product on one shelf share one card.
-   - The sticky header shows the fridge name and a bar of shelf buttons to jump between shelves. The buttons below the header switch fridges.
+   - The sticky header holds a row of fridge buttons and a row of shelf buttons (jump to a shelf), so both stay on screen while scrolling.
 2. **Pick list** (`handoff/2-pick-list.jpg`): everything short, added up and sorted in the order you walk through the stockroom.
    - The buttons at the top choose which fridges the list covers (all of them, or any mix).
+   - A switch sorts the list in stockroom order or biggest amounts first. Grab mode follows the same order.
    - Tap an item to tick it when it's in the crate. Tap its number to record a part amount, for when the crate is full.
    - "Out of stock" hides an item until it's marked back in stock.
    - Ticks are stored per fridge, so they carry across when the fridge choice changes.
@@ -59,7 +60,7 @@ The header on every screen has Undo, plus a "N to grab" pill that opens the pick
     - `products`, `fridges` (ids `fridge-1`…`fridge-4` must stay)
     - `counts` {rowId: bottles present}
     - `got` {productId: {fridgeId: n}}
-    - `oos`, `scope`, `tab`, `fridge`, `mute`, `voice`, `rate`
+    - `oos`, `scope`, `tab`, `fridge`, `mute`, `sort` ('big' = biggest amounts first on the pick list), `voice`, `rate`
 - **Never tell the user to delete and re-add the home-screen app.** iOS deletes its storage when you do.
 - **No build tools, frameworks or paid services.**
   - The owner has no Mac and won't pay for anything.
