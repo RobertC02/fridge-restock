@@ -103,6 +103,10 @@ main{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:18px;
 .actions .btn{flex:1 1 auto}
 
 .summary{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.prog{height:10px;border-radius:999px;background:var(--sunk);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--accent);border-radius:inherit;transition:width .3s}
+.prog-text{font-size:14px;color:var(--muted)}
+.prog-text b{color:var(--fg)}
 .big{font-family:var(--display);font-size:46px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 .picks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .pick{width:100%;text-align:left;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
@@ -271,11 +275,12 @@ function card(rows) {
   if (isOos(pid)) return `<div class="row is-out"><div class="row-head">
       <div><div class="pname">${esc(name)}</div><div class="cap">Out of stock, skip ${rows.length > 1 ? 'these rows' : 'this row'}</div></div>
       <button class="btn small" data-act="instock" data-pid="${pid}">Back in stock</button></div></div>`;
+  const step = rows.length > 1 ? rows.length : prod(pid)?.stack || 1;
   const b = (v, label, attrs = '') => `<button data-act="need" data-rows="${ids}" data-n="${v}"${attrs}>${label}</button>`;
   const ctl = cap <= 12
     ? `<div class="nums" role="group" aria-label="Bottles needed">${Array.from({ length: cap + 1 }, (_, k) => b(k, k, ` aria-pressed="${k === n}"`)).join('')}</div>`
     : `<div class="stepper">${b(n - 1, '−', ' aria-label="Need one fewer"')}<output>${n}</output>${b(n + 1, '+', ' aria-label="Need one more"')}
-        ${rows.length > 1 ? b(n + rows.length, `+${rows.length}`, ` aria-label="Need one more from each of the ${rows.length} rows"`) : ''}${b(0, 'Full', ' aria-label="Row is full"')}</div>`;
+        ${step > 1 ? b(n + step, `+${step}`, ` aria-label="${rows.length > 1 ? `Need one more from each of the ${rows.length} rows` : `Need ${step} more, one stack`}"`) : ''}${b(0, 'Full', ' aria-label="Row is full"')}</div>`;
   return `<div class="row${n ? ' is-short' : ''}"><div class="row-head">
       <div><div class="pname">${esc(name)}</div><div class="cap">${holds}</div></div>
       <span class="need${n ? '' : ' ok'}">${n ? `Need ${n}` : 'Full'}</span></div>${ctl}</div>`;
@@ -310,6 +315,28 @@ function setGrabbed(i, n) { const g = ((S.got ??= {})[i.pid] ??= {}); // fill th
 const item = pid => pickList().find(i => i.pid === pid);
 const isDone = i => grabbed(i) >= i.qty;
 
+// Learn how long each product takes to grab, from the time since the last grab. Kept between nights.
+// Gaps under 3 s (ticking several at once) or over 10 min (a break) aren't learned from.
+// ponytail: one time per product, not split into walking + per-bottle; fine while amounts are similar night to night
+function learn(i, was) {
+  const n = grabbed(i) - was, now = Date.now(), gap = (now - (ui.lastGrab || 0)) / 1000;
+  if (n <= 0) return; ui.lastGrab = now;
+  if (gap < 3 || gap > 600) return;
+  const t = gap * i.qty / n, P = (S.pace ??= {}), mix = (old, v) => old ? old * 0.7 + v * 0.3 : v;
+  P[i.pid] = mix(P[i.pid], t); P._all = mix(P._all, t);
+}
+// Seconds left for the unticked part of the list; null until something has been timed
+const secsLeft = items => { const P = S.pace || {}; if (!P._all) return null;
+  return items.reduce((t, i) => t + (i.qty - grabbed(i)) / i.qty * (P[i.pid] || P._all), 0); };
+const hhmm = d => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+function progress(items) {
+  const total = items.reduce((t, i) => t + i.qty, 0), got = items.reduce((t, i) => t + grabbed(i), 0), s = secsLeft(items);
+  const when = got >= total ? 'All grabbed' : s == null ? 'Time left shows after a couple of grabs'
+    : `About ${Math.max(1, Math.round(s / 60))} min left · done by ${hhmm(new Date(Date.now() + s * 1000))}`;
+  return `<div class="prog" role="progressbar" aria-label="Bottles grabbed" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${got}"><i style="width:${total ? got / total * 100 : 0}%"></i></div>
+    <div class="prog-text"><b>${got} of ${total}</b> grabbed · ${when}</div>`;
+}
+
 function pickItem(i) {
   const name = esc(prod(i.pid).name), g = grabbed(i), left = i.qty - g, open = ui.edit === i.pid;
   const step = (n, label, aria) => `<button data-act="got" data-pid="${i.pid}" data-q="${i.qty}" data-n="${n}" aria-label="${aria}">${label}</button>`;
@@ -343,6 +370,7 @@ function renderPick() {
   return `<div class="label">Grabbing for</div>
     <div class="chips wrap" role="group" aria-label="Fridges to grab for">${chips}</div>
     <div class="summary"><span class="big">${left}</span><span>bottles left to grab for ${forWhat}${left < total ? ` (of ${total})` : ''}, ${items.length} product${items.length === 1 ? '' : 's'}</span></div>
+    ${items.length ? progress(items) : ''}
     ${items.length ? `<div class="chips" role="group" aria-label="Sort the list">
       <button class="chip" data-act="sort" data-v="" aria-pressed="${S.sort !== 'big'}">Stockroom order</button>
       <button class="chip" data-act="sort" data-v="big" aria-pressed="${S.sort === 'big'}">Biggest first</button></div>
@@ -477,7 +505,7 @@ function renderGrab() {
       <div class="g-name">${esc(prod(it.pid).name)}</div><div class="g-qty">${it.qty - got}</div>${cases(it.pid, it.qty - got) ? `<div class="g-cases">${cases(it.pid, it.qty - got)}</div>` : ''}
       <div class="g-from">${got ? `${got} already grabbed · ` : ''}${[...it.from].map(([n, q]) => `${esc(n)} ×${q}`).join(' · ')}</div>
       <div class="g-hint">Tap anywhere when it's in your crate</div>`; }
-  el.innerHTML = `<button class="g-main" data-act="${it ? 'gnext' : 'gstop'}">${body}</button>
+  el.innerHTML = `${progress(pickList())}<button class="g-main" data-act="${it ? 'gnext' : 'gstop'}">${body}</button>
     <div class="g-bar"><button data-act="gback"${g.i ? '' : ' disabled'}>Back</button><button data-act="grepeat"${S.mute ? ' disabled' : ''}>Repeat</button>
       <button data-act="gmute" aria-pressed="${!!S.mute}">${S.mute ? 'Unmute' : 'Mute'}</button>
       <button data-act="gskip"${it ? '' : ' disabled'}>Skip</button><button data-act="gstop">Stop</button></div>`;
@@ -513,13 +541,13 @@ const edited = () => { S.sample = false; };
 const note = (msg, bad = false) => { ui.msg = msg; ui.bad = bad; };
 
 const undoStack = [];
-const dataKey = () => { const { tab, fridge, scope, mute, sort, ...d } = S; return JSON.stringify(d); }; // screen position isn't undoable
+const dataKey = () => { const { tab, fridge, scope, mute, sort, pace, ...d } = S; return JSON.stringify(d); }; // screen position isn't undoable
 
 const acts = {
   undo: () => { if (!undoStack.length) return false;
-    S = { ...JSON.parse(undoStack.pop()), tab: S.tab, fridge: S.fridge, scope: S.scope, mute: S.mute, sort: S.sort }; ui.armed = null; ui.edit = null; },
-  gstart: () => { ui.grab = { queue: pickList().filter(i => !isDone(i)).map(i => i.pid), i: 0 }; mediaOn(); sayCurrent(); },
-  gnext: () => { const it = grabItem(); if (it) setGrabbed(it, it.qty);
+    S = { ...JSON.parse(undoStack.pop()), tab: S.tab, fridge: S.fridge, scope: S.scope, mute: S.mute, sort: S.sort, pace: S.pace }; ui.armed = null; ui.edit = null; },
+  gstart: () => { ui.lastGrab = Date.now(); ui.grab = { queue: pickList().filter(i => !isDone(i)).map(i => i.pid), i: 0 }; mediaOn(); sayCurrent(); },
+  gnext: () => { const it = grabItem(); if (it) { const was = grabbed(it); setGrabbed(it, it.qty); learn(it, was); }
     ui.grab.i++; settle(); sayCurrent(); },
   gback: () => { if (!ui.grab.i) return false; ui.grab.i--; const it = grabItem(); if (it) setGrabbed(it, 0); sayCurrent(); },
   gskip: () => { ui.grab.i++; settle(); sayCurrent(); },
@@ -528,7 +556,7 @@ const acts = {
   gmute: () => { S.mute = !S.mute; if (S.mute) { try { audio?.pause(); speechSynthesis.cancel(); } catch {} } else { mediaOn(); sayCurrent(); } },
   vtest: () => { speak('Fever-Tree Tonic. 27.'); return false; },
   gstop: () => { ui.grab = null; mediaOff(); },
-  tab: b => { S.tab = b.dataset.tab; ui.msg = ''; scrollTo(0, 0); },
+  tab: b => { if (b.dataset.tab === 'pick' && S.tab !== 'pick') ui.lastGrab = Date.now(); S.tab = b.dataset.tab; ui.msg = ''; scrollTo(0, 0); },
   fridge: b => { S.fridge = +b.dataset.i; scrollTo(0, 0); },
   shelf: b => { const el = document.getElementById(`shelf-${b.dataset.s}`);
     scrollTo({ top: el.getBoundingClientRect().top + scrollY - document.querySelector('.top').offsetHeight - 10, behavior: 'smooth' }); return false; },
@@ -537,9 +565,9 @@ const acts = {
     for (const id of b.dataset.rows.split(',')) { const r = findRow(id), k = Math.min(r.cap, left); left -= k;
       if (k) S.counts[id] = r.cap - k; else delete S.counts[id]; } },
   fullfridge: () => S.fridges[S.fridge].shelves.forEach(sh => sh.rows.forEach(r => delete S.counts[r.id])),
-  pick: b => { const i = item(b.dataset.pid); setGrabbed(i, isDone(i) ? 0 : i.qty); ui.edit = null; },
+  pick: b => { const i = item(b.dataset.pid), was = grabbed(i); setGrabbed(i, isDone(i) ? 0 : i.qty); learn(i, was); ui.edit = null; },
   qty: b => { ui.edit = ui.edit === b.dataset.pid ? null : b.dataset.pid; },
-  got: b => { const i = item(b.dataset.pid); setGrabbed(i, +b.dataset.n); if (isDone(i)) ui.edit = null; },
+  got: b => { const i = item(b.dataset.pid), was = grabbed(i); setGrabbed(i, +b.dataset.n); learn(i, was); if (isDone(i)) ui.edit = null; },
   oos: b => { (S.oos ??= {})[b.dataset.pid] = true; delete S.got?.[b.dataset.pid]; },
   sort: b => { S.sort = b.dataset.v; },
   scope: b => { const id = b.dataset.fid, s = scope();
@@ -595,7 +623,7 @@ const acts = {
       const at = id => pos.has(id) ? pos.get(id) : 1e4 + d.products.findIndex(p => p.id === id);
       products.sort((a, b) => at(a.id) - at(b.id));
       S = { ...S, sample: false, products, fridges: d.fridges, plans: d.updated || '', order: d.order || S.order,
-            counts: keep(S.counts, rowIds), got: {}, oos: keep(S.oos, pids) };
+            counts: keep(S.counts, rowIds), got: keep(S.got, pids), oos: keep(S.oos, pids) };
       note(`Fridges updated${d.updated ? ` to the plans from ${d.updated}` : ''}.`);
       // Load every bottle picture now, while there's signal, so grab mode has them offline
       products.forEach(p => p.img && fetch(p.img).catch(() => {}));
@@ -672,6 +700,8 @@ const dragEnd = () => { if (!drag) return; const { el, box } = drag; drag = null
     edited(); }); };
 main.addEventListener('pointerup', dragEnd); main.addEventListener('pointercancel', dragEnd);
 
+// Cocktail tins are stacked two high, so count them in 2s (new plans carry this themselves)
+for (const id of ['margarita', 'can-espresso-martini', 'can-long-island-iced-tea', 'strawberry-daiquiri-can', 'can-pina-colada']) { const p = prod(id); if (p && p.stack == null) p.stack = 2; }
 // Older versions kept ticks per fridge choice ("pid@fridge-1,fridge-2" or "pid@all"); move them to per fridge
 if (S.picked || S.part) { const was = S.scope;
   for (const [k, n] of [...Object.entries(S.part || {}), ...Object.entries(S.picked || {}).filter(e => e[1]).map(([k]) => [k, 1e9])]) {

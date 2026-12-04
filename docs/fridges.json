@@ -1,5 +1,5 @@
 {
- "updated": "30 Nov 2026 (fridges renamed)",
+ "updated": "4 Dec 2026 (cocktail tins in stacks of 2)",
  "order": "stockroom sheet 9 Nov 2026",
  "products": [
   {
@@ -226,23 +226,28 @@
   },
   {
    "id": "margarita",
-   "name": "Margarita"
+   "name": "Margarita",
+   "stack": 2
   },
   {
    "id": "can-espresso-martini",
-   "name": "Can Espresso Martini"
+   "name": "Can Espresso Martini",
+   "stack": 2
   },
   {
    "id": "can-long-island-iced-tea",
-   "name": "Can Long Island Iced Tea"
+   "name": "Can Long Island Iced Tea",
+   "stack": 2
   },
   {
    "id": "strawberry-daiquiri-can",
-   "name": "Strawberry Daiquiri Can"
+   "name": "Strawberry Daiquiri Can",
+   "stack": 2
   },
   {
    "id": "can-pina-colada",
-   "name": "Can Pina Colada"
+   "name": "Can Pina Colada",
+   "stack": 2
   },
   {
    "id": "bt-wkd-blue-3-4pc",
