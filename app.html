@@ -243,8 +243,9 @@ function pickList() {
     by.set(r.product, it);
   }
   const order = id => S.products.findIndex(p => p.id === id);
-  // "Biggest first" puts cases at the top; sorted by the full amount so items don't jump about as you tick them
-  return [...by.values()].sort((a, b) => (S.sort === 'big' ? b.qty - a.qty : 0) || order(a.pid) - order(b.pid));
+  // "Biggest first" sorts by what's still left to grab, so finished items drop to the bottom
+  const left = i => i.qty - grabbed(i);
+  return [...by.values()].sort((a, b) => (S.sort === 'big' ? left(b) - left(a) : 0) || order(a.pid) - order(b.pid));
 }
 
 // Two-tap confirm (the artifact viewer blocks confirm())
