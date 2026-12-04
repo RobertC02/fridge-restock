@@ -179,6 +179,7 @@ html:has(.grab:not([hidden])){overflow:hidden}
 .g-img{height:min(24vh,200px);max-width:70%;object-fit:contain;background:#fff;border-radius:12px;padding:6px}
 .g-hint{margin-top:10px;color:var(--muted);font-size:14px}
 .g-bar{display:flex;gap:8px}
+.case-btn{grid-column:1/-1;height:48px;font-weight:600}
 .g-bar button{flex:1;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:15px;font-weight:600;color:var(--muted)}
 .g-bar button:disabled{opacity:.35}
 </style>
@@ -337,6 +338,11 @@ function progress(items) {
     <div class="prog-text"><b>${got} of ${total}</b> grabbed · ${when}</div>`;
 }
 
+// "Took 1 case" takes a whole case off what's left, for products with a case size set in Setup (a case or less left: just tick it)
+const caseBtn = (i, act) => { const c = prod(i.pid)?.case, left = i.qty - grabbed(i);
+  return c && left > c ? `<button class="btn case-btn" data-act="${act}" data-pid="${i.pid}">Took 1 case (${c}) · ${left - c} left after</button>` : ''; };
+function takeCase(i) { const was = grabbed(i); setGrabbed(i, was + prod(i.pid).case); learn(i, was); }
+
 function pickItem(i) {
   const name = esc(prod(i.pid).name), g = grabbed(i), left = i.qty - g, open = ui.edit === i.pid;
   const step = (n, label, aria) => `<button data-act="got" data-pid="${i.pid}" data-q="${i.qty}" data-n="${n}" aria-label="${aria}">${label}</button>`;
@@ -348,6 +354,7 @@ function pickItem(i) {
     <button class="qty-btn" data-act="qty" data-pid="${i.pid}" aria-expanded="${open}" aria-label="${left} of ${i.qty} left to grab. Change how many you have grabbed">
       <span class="qty">${left || i.qty}</span>${g && left ? '<span class="left">left</span>' : ''}</button>
     <button class="btn out-btn" data-act="oos" data-pid="${i.pid}" aria-label="Mark ${name} out of stock">Out of stock</button>
+    ${caseBtn(i, 'case')}
     ${open ? `<div class="grab-edit"><span>Grabbed</span>${step(g - 1, '−', 'One fewer')}<output>${g}</output>${step(g + 1, '+', 'One more')}
       <span>of ${i.qty}</span><button class="btn small" data-act="qty" data-pid="${i.pid}">Done</button></div>` : ''}
   </li>`;
@@ -506,6 +513,7 @@ function renderGrab() {
       <div class="g-from">${got ? `${got} already grabbed · ` : ''}${[...it.from].map(([n, q]) => `${esc(n)} ×${q}`).join(' · ')}</div>
       <div class="g-hint">Tap anywhere when it's in your crate</div>`; }
   el.innerHTML = `${progress(pickList())}<button class="g-main" data-act="${it ? 'gnext' : 'gstop'}">${body}</button>
+    ${it ? caseBtn(it, 'gcase') : ''}
     <div class="g-bar"><button data-act="gback"${g.i ? '' : ' disabled'}>Back</button><button data-act="grepeat"${S.mute ? ' disabled' : ''}>Repeat</button>
       <button data-act="gmute" aria-pressed="${!!S.mute}">${S.mute ? 'Unmute' : 'Mute'}</button>
       <button data-act="gskip"${it ? '' : ' disabled'}>Skip</button><button data-act="gstop">Stop</button></div>`;
@@ -551,6 +559,8 @@ const acts = {
     ui.grab.i++; settle(); sayCurrent(); },
   gback: () => { if (!ui.grab.i) return false; ui.grab.i--; const it = grabItem(); if (it) setGrabbed(it, 0); sayCurrent(); },
   gskip: () => { ui.grab.i++; settle(); sayCurrent(); },
+  case: b => { const i = item(b.dataset.pid); takeCase(i); if (isDone(i)) ui.edit = null; },
+  gcase: () => { const it = grabItem(); if (!it) return false; takeCase(it); if (isDone(it)) { ui.grab.i++; settle(); } sayCurrent(); },
   grepeat: () => { sayCurrent(); return false; },
   // The silent loop (for AirPods buttons) takes over the phone's audio, so muting stops it too.
   gmute: () => { S.mute = !S.mute; if (S.mute) { try { audio?.pause(); speechSynthesis.cancel(); } catch {} } else { mediaOn(); sayCurrent(); } },
