@@ -226,7 +226,7 @@ try { S = JSON.parse(localStorage.getItem(KEY)); } catch {}
 if (!S || !Array.isArray(S.fridges)) S = sample();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 navigator.storage?.persist?.().catch(() => {}); // ask iOS not to clear this app's data when space runs low
-const ui = { armed: null, open: null, msg: '', bad: false };
+const ui = { armed: null, open: null, msg: '', bad: false, stocked: 0 };
 
 const prod = id => S.products.find(p => p.id === id);
 const allRows = () => S.fridges.flatMap(f => f.shelves.flatMap(sh => sh.rows.map(r => ({ f, r }))));
@@ -322,7 +322,7 @@ const isDone = i => grabbed(i) >= i.qty;
 // ponytail: one time per product, not split into walking + per-bottle; fine while amounts are similar night to night
 function learn(i, was) {
   const n = grabbed(i) - was, now = Date.now(), gap = (now - (ui.lastGrab || 0)) / 1000;
-  if (n <= 0) return; ui.lastGrab = now;
+  if (n <= 0) return; ui.lastGrab = ui.lastGot = now;
   if (gap < 3 || gap > 600) return;
   const t = gap * i.qty / n, P = (S.pace ??= {}), mix = (old, v) => old ? old * 0.7 + v * 0.3 : v;
   P[i.pid] = mix(P[i.pid], t); P._all = mix(P._all, t);
@@ -330,11 +330,16 @@ function learn(i, was) {
 // Seconds left for the unticked part of the list; null until something has been timed
 const secsLeft = items => { const P = S.pace || {}; if (!P._all) return null;
   return items.reduce((t, i) => t + (i.qty - grabbed(i)) / i.qty * (P[i.pid] || P._all), 0); };
+// Fridge time: seconds per bottle to put them away, learned from the last grab to "All in the fridges"
+// ponytail: assumes you grab everything then fill the fridges; crate-by-crate trips fold some fridge time into grab times
+const fillSecs = items => (S.pace?._fill || 0) * items.reduce((t, i) => t + i.qty, 0);
 const hhmm = d => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 function progress(items) {
   const total = items.reduce((t, i) => t + i.qty, 0), got = items.reduce((t, i) => t + grabbed(i), 0), s = secsLeft(items);
-  const when = got >= total ? 'All grabbed' : s == null ? 'Time left shows after a couple of grabs'
-    : `About ${Math.max(1, Math.round(s / 60))} min left · done by ${hhmm(new Date(Date.now() + s * 1000))}`;
+  const fill = fillSecs(items), inc = fill ? ', fridges included' : '';
+  const when = got >= total ? (ui.stocked === ui.lastGot ? 'All in the fridges' : fill && ui.lastGot ? `Fridges done by ${hhmm(new Date(ui.lastGot + fill * 1000))}` : 'All grabbed')
+    : s == null ? 'Time left shows after a couple of grabs'
+    : `About ${Math.max(1, Math.round((s + fill) / 60))} min left${inc} · done by ${hhmm(new Date(Date.now() + (s + fill) * 1000))}`;
   return `<div class="prog" role="progressbar" aria-label="Bottles grabbed" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${got}"><i style="width:${total ? got / total * 100 : 0}%"></i></div>
     <div class="prog-text"><b>${got} of ${total}</b> grabbed · ${when}</div>`;
 }
@@ -384,6 +389,8 @@ function renderPick() {
       <button class="chip" data-act="sort" data-v="big" aria-pressed="${S.sort === 'big'}">Biggest first</button></div>
     <p class="hint">${S.sort === 'big' ? 'Biggest amounts first.' : 'In the order you walk the stockroom.'} Tap an item once it's in your crate, or tap its number if you could only take some. ${done} of ${items.length} done.</p>` : ''}
     ${items.some(i => !isDone(i)) ? `<button class="btn primary" data-act="gstart">Grab mode: one at a time${S.mute ? '' : ', read aloud'}</button>` : ''}
+    ${items.length && items.every(isDone) && ui.stocked !== ui.lastGot ? `<button class="btn primary" data-act="stocked">All in the fridges</button>
+      <p class="hint">Tap when the last bottle is in, so the time left can include filling the fridges.</p>` : ''}
     ${list}
     ${outList}
     <div class="actions">${armBtn('newnight', 'Start a new bottling up list')}</div>
@@ -584,6 +591,9 @@ const acts = {
   scope: b => { const id = b.dataset.fid, s = scope();
     S.scope = !id ? [] : s.includes(id) ? s.filter(x => x !== id) : [...s, id]; },
   instock: b => { delete S.oos?.[b.dataset.pid]; },
+  stocked: () => { const n = pickList().reduce((t, i) => t + i.qty, 0), gap = (Date.now() - (ui.lastGot || 0)) / 1000;
+    ui.stocked = ui.lastGot; if (!n || gap < 10 || gap > 3600) return; // under 10 s or over an hour: not a real fill time
+    const P = (S.pace ??= {}); P._fill = P._fill ? P._fill * 0.7 + gap / n * 0.3 : gap / n; },
   newnight: b => { if (!armed(b.dataset.key)) return false; S.counts = {}; S.got = {}; S.fridge = 0; S.tab = 'count'; scrollTo(0, 0); },
   clearsample: b => { if (!armed(b.dataset.key)) return false; S = { products: [], fridges: [], counts: {}, got: {}, tab: 'setup', fridge: 0 }; },
   padd: () => { const el = document.getElementById('newp'), name = el.value.trim(); if (!name) return false;
