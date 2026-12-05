@@ -711,8 +711,8 @@ const dragEnd = () => { if (!drag) return; const { el, box } = drag; drag = null
     edited(); }); };
 main.addEventListener('pointerup', dragEnd); main.addEventListener('pointercancel', dragEnd);
 
-// Cocktail tins are stacked two high, so count them in 2s (new plans carry this themselves)
-for (const id of ['margarita', 'can-espresso-martini', 'can-long-island-iced-tea', 'strawberry-daiquiri-can', 'can-pina-colada']) { const p = prod(id); if (p && p.stack == null) p.stack = 2; }
+// Cocktail tins and Buzz Ballz are stacked two high, so count them in 2s (new plans carry this themselves)
+for (const id of ['margarita', 'can-espresso-martini', 'can-long-island-iced-tea', 'strawberry-daiquiri-can', 'can-pina-colada', 'blue-buzz-ballz', 'tequila-rita-buzz-ballz', 'strawberry-rita-buzz-ballz']) { const p = prod(id); if (p && p.stack == null) p.stack = 2; }
 // Older versions kept ticks per fridge choice ("pid@fridge-1,fridge-2" or "pid@all"); move them to per fridge
 if (S.picked || S.part) { const was = S.scope;
   for (const [k, n] of [...Object.entries(S.part || {}), ...Object.entries(S.picked || {}).filter(e => e[1]).map(([k]) => [k, 1e9])]) {

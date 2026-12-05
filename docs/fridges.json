@@ -1,5 +1,5 @@
 {
- "updated": "4 Dec 2026 (cocktail tins in stacks of 2)",
+ "updated": "5 Dec 2026 (Buzz Ballz in stacks of 2)",
  "order": "stockroom sheet 9 Nov 2026",
  "products": [
   {
@@ -214,15 +214,18 @@
   },
   {
    "id": "blue-buzz-ballz",
-   "name": "Blue Buzz Ballz"
+   "name": "Blue Buzz Ballz",
+   "stack": 2
   },
   {
    "id": "tequila-rita-buzz-ballz",
-   "name": "Tequila Rita Buzz Ballz"
+   "name": "Tequila Rita Buzz Ballz",
+   "stack": 2
   },
   {
    "id": "strawberry-rita-buzz-ballz",
-   "name": "Strawberry Rita Buzz Ballz"
+   "name": "Strawberry Rita Buzz Ballz",
+   "stack": 2
   },
   {
    "id": "margarita",
