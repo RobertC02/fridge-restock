@@ -320,19 +320,26 @@ const isDone = i => grabbed(i) >= i.qty;
 // Learn how long each product takes to grab, from the time since the last grab. Kept between nights.
 // Gaps under 3 s (ticking several at once) or over 10 min (a break) aren't learned from.
 // ponytail: one time per product, not split into walking + per-bottle; fine while amounts are similar night to night
+const mix = (old, v) => old ? old * 0.7 + v * 0.3 : v;
+// Fridge time is learned per bottle: a crate run's time divided by the bottles in the crate
+const learnFill = (secs, bottles) => { if (bottles && secs > 0) { const P = (S.pace ??= {}); P._fill = mix(P._fill, secs / bottles); } };
 function learn(i, was) {
   const n = grabbed(i) - was, now = Date.now(), gap = (now - (ui.lastGrab || 0)) / 1000;
   if (n <= 0) return; ui.lastGrab = ui.lastGot = now;
+  const P = (S.pace ??= {}), expect = (P[i.pid] || P._all || 0) * n / i.qty, crate = ui.crate || 0;
+  ui.crate = crate + n; // bottles grabbed since the last trip upstairs
+  // A gap much longer than this grab should take means you took the crate up and filled the fridges
+  // ponytail: guessed from the gap, no button; a long chat in the stockroom gets learned as fridge time (blending softens it)
+  if (crate && gap > Math.max(90, 3 * expect) && gap < 1800) { learnFill(gap - expect, crate); ui.crate = n; return; }
   if (gap < 3 || gap > 600) return;
-  const t = gap * i.qty / n, P = (S.pace ??= {}), mix = (old, v) => old ? old * 0.7 + v * 0.3 : v;
+  const t = gap * i.qty / n;
   P[i.pid] = mix(P[i.pid], t); P._all = mix(P._all, t);
 }
 // Seconds left for the unticked part of the list; null until something has been timed
 const secsLeft = items => { const P = S.pace || {}; if (!P._all) return null;
   return items.reduce((t, i) => t + (i.qty - grabbed(i)) / i.qty * (P[i.pid] || P._all), 0); };
-// Fridge time: seconds per bottle to put them away, learned from the last grab to "All in the fridges"
-// ponytail: assumes you grab everything then fill the fridges; crate-by-crate trips fold some fridge time into grab times
-const fillSecs = items => (S.pace?._fill || 0) * items.reduce((t, i) => t + i.qty, 0);
+// Fridge time still to come: bottles not grabbed yet plus the ones in the crate now (the rest are already upstairs)
+const fillSecs = items => (S.pace?._fill || 0) * (items.reduce((t, i) => t + i.qty - grabbed(i), 0) + (ui.crate || 0));
 const hhmm = d => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 function progress(items) {
   const total = items.reduce((t, i) => t + i.qty, 0), got = items.reduce((t, i) => t + grabbed(i), 0), s = secsLeft(items);
@@ -562,7 +569,7 @@ const dataKey = () => { const { tab, fridge, scope, mute, sort, pace, ...d } = S
 const acts = {
   undo: () => { if (!undoStack.length) return false;
     S = { ...JSON.parse(undoStack.pop()), tab: S.tab, fridge: S.fridge, scope: S.scope, mute: S.mute, sort: S.sort, pace: S.pace }; ui.armed = null; ui.edit = null; },
-  gstart: () => { ui.lastGrab = Date.now(); ui.grab = { queue: pickList().filter(i => !isDone(i)).map(i => i.pid), i: 0 }; mediaOn(); sayCurrent(); },
+  gstart: () => { if (!ui.crate) ui.lastGrab = Date.now(); ui.grab = { queue: pickList().filter(i => !isDone(i)).map(i => i.pid), i: 0 }; mediaOn(); sayCurrent(); },
   gnext: () => { const it = grabItem(); if (it) { const was = grabbed(it); setGrabbed(it, it.qty); learn(it, was); }
     ui.grab.i++; settle(); sayCurrent(); },
   gback: () => { if (!ui.grab.i) return false; ui.grab.i--; const it = grabItem(); if (it) setGrabbed(it, 0); sayCurrent(); },
@@ -574,7 +581,7 @@ const acts = {
   gmute: () => { S.mute = !S.mute; if (S.mute) { try { audio?.pause(); speechSynthesis.cancel(); } catch {} } else { mediaOn(); sayCurrent(); } },
   vtest: () => { speak('Fever-Tree Tonic. 27.'); return false; },
   gstop: () => { ui.grab = null; mediaOff(); },
-  tab: b => { if (b.dataset.tab === 'pick' && S.tab !== 'pick') ui.lastGrab = Date.now(); S.tab = b.dataset.tab; ui.msg = ''; scrollTo(0, 0); },
+  tab: b => { if (b.dataset.tab === 'pick' && S.tab !== 'pick' && !ui.crate) ui.lastGrab = Date.now(); S.tab = b.dataset.tab; ui.msg = ''; scrollTo(0, 0); },
   fridge: b => { S.fridge = +b.dataset.i; scrollTo(0, 0); },
   shelf: b => { const el = document.getElementById(`shelf-${b.dataset.s}`);
     scrollTo({ top: el.getBoundingClientRect().top + scrollY - document.querySelector('.top').offsetHeight - 10, behavior: 'smooth' }); return false; },
@@ -591,10 +598,9 @@ const acts = {
   scope: b => { const id = b.dataset.fid, s = scope();
     S.scope = !id ? [] : s.includes(id) ? s.filter(x => x !== id) : [...s, id]; },
   instock: b => { delete S.oos?.[b.dataset.pid]; },
-  stocked: () => { const n = pickList().reduce((t, i) => t + i.qty, 0), gap = (Date.now() - (ui.lastGot || 0)) / 1000;
-    ui.stocked = ui.lastGot; if (!n || gap < 10 || gap > 3600) return; // under 10 s or over an hour: not a real fill time
-    const P = (S.pace ??= {}); P._fill = P._fill ? P._fill * 0.7 + gap / n * 0.3 : gap / n; },
-  newnight: b => { if (!armed(b.dataset.key)) return false; S.counts = {}; S.got = {}; S.fridge = 0; S.tab = 'count'; scrollTo(0, 0); },
+  stocked: () => { const gap = (Date.now() - (ui.lastGot || 0)) / 1000; // the last crate run
+    ui.stocked = ui.lastGot; if (gap >= 10 && gap < 1800) learnFill(gap, ui.crate); ui.crate = 0; },
+  newnight: b => { if (!armed(b.dataset.key)) return false; ui.crate = 0; S.counts = {}; S.got = {}; S.fridge = 0; S.tab = 'count'; scrollTo(0, 0); },
   clearsample: b => { if (!armed(b.dataset.key)) return false; S = { products: [], fridges: [], counts: {}, got: {}, tab: 'setup', fridge: 0 }; },
   padd: () => { const el = document.getElementById('newp'), name = el.value.trim(); if (!name) return false;
     S.products.push({ id: uid(), name }); edited(); },
