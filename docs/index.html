@@ -484,19 +484,22 @@ function renderSetup() {
 
 // ---- Spirits: back bar plans (from fridges.json) plus a hand-made list of other spirits.
 // S.spirits [{ id, name, n, got }]: n is bottles needed for spirits not on a back bar.
-// S.bars [{ id, name, shelves: [{ name, rows: [{ id, spirit }] }] }], S.spcounts { rowId: bottles needed }
+// S.bars [{ id, name, shelves: [{ name, rows: [{ id, spirit, cap? }] }] }], S.spcounts { rowId: bottles needed }
 const spirits = () => S.spirits ??= [];
 const barRows = () => (S.bars || []).flatMap(b => b.shelves.flatMap(sh => sh.rows));
 const onBar = x => barRows().some(r => r.spirit === x.id);
 const spNeed = x => onBar(x) ? barRows().reduce((t, r) => t + (r.spirit === x.id ? S.spcounts?.[r.id] || 0 : 0), 0) : x.n || 0;
 const spWant = () => spirits().filter(x => spNeed(x) > 0);
 // Take back bar plans from fridges.json. Spirits already on the list are matched by name, so their ticks stay.
+// Spirits that were on the old plans but not the new ones (renamed or merged) are dropped; hand-added ones stay.
 function takeBars(d) {
   if (!Array.isArray(d.bars)) return;
-  const L = spirits(), plan = (d.spirits || []).map(p => {
-    const x = L.find(x => x.id === p.id) || L.find(x => x.name.toLowerCase() === p.name.toLowerCase()) || { n: 0 };
+  const k = n => n.toLowerCase().replace(/[^a-z0-9]/g, ''); // "Jack Daniels" matches "Jack Daniel's"
+  const L = spirits(), old = new Set(barRows().map(r => r.spirit)), plan = (d.spirits || []).map(p => {
+    const x = L.find(x => x.id === p.id) || L.find(x => k(x.name) === k(p.name)) || { n: 0 };
     return Object.assign(x, { id: p.id, name: p.name }); });
-  S.spirits = [...plan, ...L.filter(x => !plan.includes(x))]; // back bar order first
+  S.spirits = [...plan, ...L.filter(x => !plan.includes(x) && !old.has(x.id))]; // back bar order first
+  S.barsFrom = d.updated;
   const ids = new Set(d.bars.flatMap(b => b.shelves.flatMap(sh => sh.rows.map(r => r.id))));
   S.bars = d.bars; S.spcounts = Object.fromEntries(Object.entries(S.spcounts || {}).filter(([k]) => ids.has(k)));
 }
@@ -509,7 +512,8 @@ function renderSpirits() {
       <span class="qty-btn"><span class="qty">${spNeed(x)}</span></span></li>`).join('');
   // Each spot on a back bar shelf: name, − count +
   const spot = r => { const n = S.spcounts?.[r.id] || 0, b = (v, l, aria) => `<button data-act="sprow" data-row="${r.id}" data-n="${v}" aria-label="${aria}">${l}</button>`;
-    return `<div class="sprow${n ? ' is-short' : ''}"><span class="pname">${name(r.spirit)}</span>${b(n - 1, '−', 'Need one fewer')}<output>${n}</output>${b(n + 1, '+', 'Need one more')}</div>`; };
+    // A spot can hold more than one bottle (cap), like the shot station's 3 of each
+    return `<div class="sprow${n ? ' is-short' : ''}"><span class="pname">${name(r.spirit)}${r.cap > 1 ? ` <span class="cap">holds ${r.cap}</span>` : ''}</span>${b(n - 1, '−', 'Need one fewer')}<output>${n}</output>${b(Math.min(n + 1, r.cap || 99), '+', 'Need one more')}</div>`; };
   const barCards = (S.bars || []).map(bar => `<section class="card"><h2>${esc(bar.name)}</h2>
       ${bar.shelves.map(sh => `<div><div class="label">${esc(sh.name)}</div>${sh.rows.map(spot).join('')}</div>`).join('')}</section>`).join('');
   const others = L.filter(x => !onBar(x));
@@ -818,7 +822,8 @@ if (S.picked || S.part) { const was = S.scope;
     const [pid, sc] = k.split('@'); S.scope = sc === 'all' ? [] : sc.split(','); const i = item(pid); if (i) setGrabbed(i, n); }
   S.scope = was; delete S.picked; delete S.part; save(); }
 render();
-if (!S.bars) fetch('fridges.json', { cache: 'no-store' }).then(r => r.json()).then(d => { takeBars(d); save(); render(); }).catch(() => {});
+// Back bar plans update by themselves whenever there's signal; counts for spots that still exist are kept
+fetch('fridges.json', { cache: 'no-store' }).then(r => r.json()).then(d => { if (d.updated !== S.barsFrom) { takeBars(d); save(); render(); } }).catch(() => {});
 // Offline support when hosted on its own site; harmlessly fails inside a preview frame.
 if ('serviceWorker' in navigator && isSecureContext) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
