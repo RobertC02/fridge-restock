@@ -491,17 +491,26 @@ function renderSpirits() {
       <span class="need${x.n ? '' : ' ok'}">${x.n ? `Need ${x.n}` : 'None'}</span></div>
       ${ui.spedit ? `<div class="addrow"><input id="sp-${x.id}" value="${esc(x.name)}" data-ch="spname" data-id="${x.id}" aria-label="Spirit name">${armBtn(`spdel:${x.id}`, 'Remove', 'btn small danger')}</div>`
         : `<div class="stepper">${b(x, x.n - 1, '−', 'Need one fewer')}<output>${x.n}</output>${b(x, x.n + 1, '+', 'Need one more')}${b(x, 0, 'None', 'None needed')}</div>`}</div>`).join('');
-  return `<div class="summary"><span class="big">${left}</span><span>spirit bottles left to get${want.length ? `, ${want.filter(x => !x.got).length} of ${want.length} spirits` : ''}</span></div>
-    ${want.length ? `<ul class="picks">${toGet}</ul><p class="hint">Tap a spirit once you have it.</p>` : `<div class="empty">No spirits needed yet. Tap + on any below.</div>`}
+  // Two screens, like bottling up: set what's needed, then a pick list of just those
+  const view = ui.spview || (want.length ? 'pick' : 'need');
+  const views = `<div class="chips" role="group" aria-label="Spirits screen">
+      <button class="chip" data-act="spview" data-v="need" aria-pressed="${view === 'need'}">What's needed</button>
+      <button class="chip" data-act="spview" data-v="pick" aria-pressed="${view === 'pick'}">Spirits pick list${left ? `<span class="n">${left}</span>` : ''}</button></div>`;
+  if (view === 'pick') return `${views}
+    <div class="summary"><span class="big">${left}</span><span>spirit bottles left to get${want.length ? `, ${want.filter(x => !x.got).length} of ${want.length} spirits` : ''}</span></div>
+    ${want.length ? `<ul class="picks">${toGet}</ul><p class="hint">Tap a spirit once you have it.</p>
+      <div class="actions">${armBtn('spnew', 'Start a new spirits list')}</div>
+      <p class="hint">Starting a new spirits list sets every spirit back to none needed. Your list of spirits stays.</p>`
+      : `<div class="empty">No spirits needed yet.</div><button class="btn primary" data-act="spview" data-v="need">Set what's needed</button>`}`;
+  return `${views}
     <section class="card"><h2>All spirits</h2>
-      <p class="hint">Set how many bottles of each the back bar needs. They show at the top to grab.</p>
+      <p class="hint">Set how many bottles of each the back bar needs, then open the spirits pick list.</p>
       ${all || '<p class="hint">No spirits yet. Add them below.</p>'}
       <div class="addrow"><input id="newsp" placeholder="New spirit, e.g. Smirnoff" aria-label="New spirit name">
         <button class="btn" data-act="spadd">Add</button></div>
       ${L.length ? `<button class="btn small" data-act="spedit">${ui.spedit ? 'Done editing' : 'Rename or remove spirits'}</button>` : ''}
     </section>
-    ${want.length ? `<div class="actions">${armBtn('spnew', 'Start a new spirits list')}</div>
-    <p class="hint">Starting a new spirits list sets every spirit back to none needed. Your list of spirits stays.</p>` : ''}`;
+    ${want.length ? `<button class="btn primary" data-act="spview" data-v="pick">See spirits pick list</button>` : ''}`;
 }
 
 const main = document.getElementById('main');
@@ -639,6 +648,7 @@ const acts = {
   spneed: b => { const x = spirits().find(x => x.id === b.dataset.id); x.n = Math.max(0, +b.dataset.n); if (!x.n) x.got = false; },
   spgot: b => { const x = spirits().find(x => x.id === b.dataset.id); x.got = !x.got; },
   spedit: () => { ui.spedit = !ui.spedit; },
+  spview: b => { ui.spview = b.dataset.v; scrollTo(0, 0); },
   spdel: b => { if (!armed(b.dataset.key)) return false; S.spirits = spirits().filter(x => x.id !== b.dataset.key.split(':')[1]); },
   spnew: b => { if (!armed(b.dataset.key)) return false; spirits().forEach(x => { x.n = 0; x.got = false; }); scrollTo(0, 0); },
   clearsample: b => { if (!armed(b.dataset.key)) return false; S = { products: [], fridges: [], counts: {}, got: {}, tab: 'setup', fridge: 0, spirits: S.spirits }; },
