@@ -124,6 +124,10 @@ main{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:18px;
 .row.is-out{background:var(--sunk);border-style:dashed}
 .row.is-out .pname{color:var(--muted);text-decoration:line-through}
 .pick-li.sp{grid-template-columns:1fr auto}
+.sprow{display:grid;grid-template-columns:1fr 52px 3ch 52px;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.sprow button{height:46px;border-radius:8px;border:1px solid var(--line);background:var(--sunk);font-family:var(--display);font-size:21px;font-weight:600}
+.sprow output{text-align:center;font-family:var(--display);font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.sprow.is-short .pname,.sprow.is-short output{color:var(--short)}
 .box{width:28px;height:28px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;font-weight:700;color:transparent}
 .qty{font-family:var(--display);font-size:34px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 .from{color:var(--muted);font-size:13px}
@@ -478,16 +482,39 @@ function renderSetup() {
     </section>`;
 }
 
-// ---- Spirits: its own list for now, until there are back bar plans. Each spirit is { id, name, n: bottles needed, got }
+// ---- Spirits: back bar plans (from fridges.json) plus a hand-made list of other spirits.
+// S.spirits [{ id, name, n, got }]: n is bottles needed for spirits not on a back bar.
+// S.bars [{ id, name, shelves: [{ name, rows: [{ id, spirit }] }] }], S.spcounts { rowId: bottles needed }
 const spirits = () => S.spirits ??= [];
+const barRows = () => (S.bars || []).flatMap(b => b.shelves.flatMap(sh => sh.rows));
+const onBar = x => barRows().some(r => r.spirit === x.id);
+const spNeed = x => onBar(x) ? barRows().reduce((t, r) => t + (r.spirit === x.id ? S.spcounts?.[r.id] || 0 : 0), 0) : x.n || 0;
+const spWant = () => spirits().filter(x => spNeed(x) > 0);
+// Take back bar plans from fridges.json. Spirits already on the list are matched by name, so their ticks stay.
+function takeBars(d) {
+  if (!Array.isArray(d.bars)) return;
+  const L = spirits(), plan = (d.spirits || []).map(p => {
+    const x = L.find(x => x.id === p.id) || L.find(x => x.name.toLowerCase() === p.name.toLowerCase()) || { n: 0 };
+    return Object.assign(x, { id: p.id, name: p.name }); });
+  S.spirits = [...plan, ...L.filter(x => !plan.includes(x))]; // back bar order first
+  const ids = new Set(d.bars.flatMap(b => b.shelves.flatMap(sh => sh.rows.map(r => r.id))));
+  S.bars = d.bars; S.spcounts = Object.fromEntries(Object.entries(S.spcounts || {}).filter(([k]) => ids.has(k)));
+}
 function renderSpirits() {
-  const L = spirits(), want = L.filter(x => x.n > 0), left = want.filter(x => !x.got).reduce((t, x) => t + x.n, 0);
+  const L = spirits(), want = spWant(), left = want.filter(x => !x.got).reduce((t, x) => t + spNeed(x), 0);
+  const name = id => esc(L.find(x => x.id === id)?.name ?? 'Unknown spirit');
   const toGet = want.map(x => `<li class="pick-li sp${x.got ? ' is-done' : ''}">
       <button class="pick" data-act="spgot" data-id="${x.id}" aria-pressed="${!!x.got}"><span class="box" aria-hidden="true">✓</span>
         <div class="pname">${esc(x.name)}</div></button>
-      <span class="qty-btn"><span class="qty">${x.n}</span></span></li>`).join('');
+      <span class="qty-btn"><span class="qty">${spNeed(x)}</span></span></li>`).join('');
+  // Each spot on a back bar shelf: name, − count +
+  const spot = r => { const n = S.spcounts?.[r.id] || 0, b = (v, l, aria) => `<button data-act="sprow" data-row="${r.id}" data-n="${v}" aria-label="${aria}">${l}</button>`;
+    return `<div class="sprow${n ? ' is-short' : ''}"><span class="pname">${name(r.spirit)}</span>${b(n - 1, '−', 'Need one fewer')}<output>${n}</output>${b(n + 1, '+', 'Need one more')}</div>`; };
+  const barCards = (S.bars || []).map(bar => `<section class="card"><h2>${esc(bar.name)}</h2>
+      ${bar.shelves.map(sh => `<div><div class="label">${esc(sh.name)}</div>${sh.rows.map(spot).join('')}</div>`).join('')}</section>`).join('');
+  const others = L.filter(x => !onBar(x));
   const b = (x, v, label, aria) => `<button data-act="spneed" data-id="${x.id}" data-n="${v}" aria-label="${aria}">${label}</button>`;
-  const all = L.map(x => `<div class="row${x.n ? ' is-short' : ''}"><div class="row-head"><div class="pname">${esc(x.name)}</div>
+  const all = others.map(x => `<div class="row${x.n ? ' is-short' : ''}"><div class="row-head"><div class="pname">${esc(x.name)}</div>
       <span class="need${x.n ? '' : ' ok'}">${x.n ? `Need ${x.n}` : 'None'}</span></div>
       ${ui.spedit ? `<div class="addrow"><input id="sp-${x.id}" value="${esc(x.name)}" data-ch="spname" data-id="${x.id}" aria-label="Spirit name">${armBtn(`spdel:${x.id}`, 'Remove', 'btn small danger')}</div>`
         : `<div class="stepper">${b(x, x.n - 1, '−', 'Need one fewer')}<output>${x.n}</output>${b(x, x.n + 1, '+', 'Need one more')}${b(x, 0, 'None', 'None needed')}</div>`}</div>`).join('');
@@ -503,12 +530,13 @@ function renderSpirits() {
       <p class="hint">Starting a new spirits list sets every spirit back to none needed. Your list of spirits stays.</p>`
       : `<div class="empty">No spirits needed yet.</div><button class="btn primary" data-act="spview" data-v="need">Set what's needed</button>`}`;
   return `${views}
-    <section class="card"><h2>All spirits</h2>
-      <p class="hint">Set how many bottles of each the back bar needs, then open the spirits pick list.</p>
-      ${all || '<p class="hint">No spirits yet. Add them below.</p>'}
+    ${barCards ? `<p class="hint">Tap + on each bottle that needs replacing. The same spirit on two spots adds up on the pick list.</p>${barCards}` : ''}
+    <section class="card"><h2>${barCards ? 'Other spirits' : 'All spirits'}</h2>
+      <p class="hint">${barCards ? 'Spirits that aren\'t on a back bar plan yet.' : 'Set how many bottles of each the back bar needs, then open the spirits pick list.'}</p>
+      ${all || '<p class="hint">None yet. Add them below.</p>'}
       <div class="addrow"><input id="newsp" placeholder="New spirit, e.g. Smirnoff" aria-label="New spirit name">
         <button class="btn" data-act="spadd">Add</button></div>
-      ${L.length ? `<button class="btn small" data-act="spedit">${ui.spedit ? 'Done editing' : 'Rename or remove spirits'}</button>` : ''}
+      ${others.length ? `<button class="btn small" data-act="spedit">${ui.spedit ? 'Done editing' : 'Rename or remove spirits'}</button>` : ''}
     </section>
     ${want.length ? `<button class="btn primary" data-act="spview" data-v="pick">See spirits pick list</button>` : ''}`;
 }
@@ -519,7 +547,7 @@ function render() {
   const items = pickList(), total = items.reduce((t, i) => t + i.qty - grabbed(i), 0);
   const left = items.filter(i => !isDone(i)).length;
   document.getElementById('tally').innerHTML = `<b>${total}</b> to grab`;
-  const spLeft = spirits().filter(x => x.n > 0 && !x.got).length, badge = { pick: left, spirits: spLeft };
+  const spLeft = spWant().filter(x => !x.got).length, badge = { pick: left, spirits: spLeft };
   document.getElementById('tabs').innerHTML = [['count', 'Count'], ['pick', 'Pick list'], ['spirits', 'Spirits'], ['setup', 'Setup']].map(([t, l]) =>
     `<button data-act="tab" data-tab="${t}"${S.tab === t ? ' aria-current="page"' : ''}>${l}${badge[t] ? `<span class="badge">${badge[t]}</span>` : ''}</button>`).join('');
   document.getElementById('undo').disabled = !undoStack.length;
@@ -646,12 +674,15 @@ const acts = {
   spadd: () => { const el = document.getElementById('newsp'), name = el.value.trim(); if (!name) return false;
     spirits().push({ id: uid(), name, n: 0 }); },
   spneed: b => { const x = spirits().find(x => x.id === b.dataset.id); x.n = Math.max(0, +b.dataset.n); if (!x.n) x.got = false; },
+  sprow: b => { const v = Math.max(0, +b.dataset.n), id = b.dataset.row, c = (S.spcounts ??= {});
+    if (v) c[id] = v; else delete c[id];
+    const x = spirits().find(x => x.id === barRows().find(r => r.id === id)?.spirit); if (x && !spNeed(x)) x.got = false; },
   spgot: b => { const x = spirits().find(x => x.id === b.dataset.id); x.got = !x.got; },
   spedit: () => { ui.spedit = !ui.spedit; },
   spview: b => { ui.spview = b.dataset.v; scrollTo(0, 0); },
   spdel: b => { if (!armed(b.dataset.key)) return false; S.spirits = spirits().filter(x => x.id !== b.dataset.key.split(':')[1]); },
-  spnew: b => { if (!armed(b.dataset.key)) return false; spirits().forEach(x => { x.n = 0; x.got = false; }); scrollTo(0, 0); },
-  clearsample: b => { if (!armed(b.dataset.key)) return false; S = { products: [], fridges: [], counts: {}, got: {}, tab: 'setup', fridge: 0, spirits: S.spirits }; },
+  spnew: b => { if (!armed(b.dataset.key)) return false; spirits().forEach(x => { x.n = 0; x.got = false; }); S.spcounts = {}; scrollTo(0, 0); },
+  clearsample: b => { if (!armed(b.dataset.key)) return false; S = { products: [], fridges: [], counts: {}, got: {}, tab: 'setup', fridge: 0, spirits: S.spirits, bars: S.bars, spcounts: S.spcounts }; },
   padd: () => { const el = document.getElementById('newp'), name = el.value.trim(); if (!name) return false;
     S.products.push({ id: uid(), name }); edited(); },
   pmove: b => { const i = S.products.findIndex(p => p.id === b.dataset.pid), j = i + +b.dataset.d;
@@ -678,7 +709,7 @@ const acts = {
     rows.splice(+b.dataset.r + 1, 0, { id: uid(), product: r.product, cap: r.cap }); edited(); },
   rdel: b => { const sh = S.fridges[+b.dataset.f].shelves[+b.dataset.s]; sh.rows = sh.rows.filter(r => r.id !== b.dataset.row);
     delete S.counts[b.dataset.row]; edited(); },
-  copy: () => { const text = JSON.stringify({ products: S.products, fridges: S.fridges, spirits: S.spirits });
+  copy: () => { const text = JSON.stringify({ products: S.products, fridges: S.fridges, spirits: S.spirits, bars: S.bars });
     navigator.clipboard.writeText(text).then(() => { note('Backup copied. Paste it into Notes to keep it safe.'); render(); })
       .catch(() => { note('Copying was blocked. The backup is in the box below, selected, so you can copy it yourself.'); render();
         const t = document.getElementById('restore'); t.value = text; t.select(); });
@@ -701,6 +732,7 @@ const acts = {
       products.sort((a, b) => at(a.id) - at(b.id));
       S = { ...S, sample: false, products, fridges: d.fridges, plans: d.updated || '', order: d.order || S.order,
             counts: keep(S.counts, rowIds), got: keep(S.got, pids), oos: keep(S.oos, pids) };
+      takeBars(d);
       note(`Fridges updated${d.updated ? ` to the plans from ${d.updated}` : ''}.`);
       // Load every bottle picture now, while there's signal, so grab mode has them offline
       products.forEach(p => p.img && fetch(p.img).catch(() => {}));
@@ -710,7 +742,7 @@ const acts = {
   restore: b => { let d; try { d = JSON.parse(document.getElementById('restore').value); } catch {}
     if (!d || !Array.isArray(d.products) || !Array.isArray(d.fridges)) { ui.armed = null; note("That doesn't look like a backup from this app.", true); return; }
     if (!armed(b.dataset.key)) return false;
-    S = { products: d.products, fridges: d.fridges, counts: {}, got: {}, tab: 'setup', fridge: 0, spirits: d.spirits || S.spirits }; note('Backup restored.'); },
+    S = { products: d.products, fridges: d.fridges, counts: {}, got: {}, tab: 'setup', fridge: 0, spirits: d.spirits || S.spirits, bars: d.bars || S.bars }; note('Backup restored.'); },
 };
 const changes = {
   pname: t => { const p = prod(t.dataset.pid), v = t.value.trim(); if (v) p.name = v; },
@@ -786,6 +818,7 @@ if (S.picked || S.part) { const was = S.scope;
     const [pid, sc] = k.split('@'); S.scope = sc === 'all' ? [] : sc.split(','); const i = item(pid); if (i) setGrabbed(i, n); }
   S.scope = was; delete S.picked; delete S.part; save(); }
 render();
+if (!S.bars) fetch('fridges.json', { cache: 'no-store' }).then(r => r.json()).then(d => { takeBars(d); save(); render(); }).catch(() => {});
 // Offline support when hosted on its own site; harmlessly fails inside a preview frame.
 if ('serviceWorker' in navigator && isSecureContext) {
   navigator.serviceWorker.register('sw.js').catch(() => {});

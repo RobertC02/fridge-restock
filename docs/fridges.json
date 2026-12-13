@@ -1,5 +1,5 @@
 {
- "updated": "5 Dec 2026 (Buzz Ballz in stacks of 2)",
+ "updated": "13 Dec 2026 (Back bar 1 spirits)",
  "order": "stockroom sheet 9 Nov 2026",
  "products": [
   {
@@ -2246,6 +2246,324 @@
        "id": "fridge-4-s5-16",
        "product": "can-monster-energy-500ml",
        "cap": 8
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "spirits": [
+  {
+   "id": "au-pineapple",
+   "name": "AU Pineapple"
+  },
+  {
+   "id": "au-miami-mango",
+   "name": "AU Miami Mango"
+  },
+  {
+   "id": "au-blue-razz",
+   "name": "AU Blue Razz"
+  },
+  {
+   "id": "xix-mixed-berry",
+   "name": "XIX Mixed Berry"
+  },
+  {
+   "id": "grey-goose",
+   "name": "Grey Goose"
+  },
+  {
+   "id": "tanqueray-no-ten",
+   "name": "Tanqueray No. Ten"
+  },
+  {
+   "id": "captain-morgan-white-rum",
+   "name": "Captain Morgan White Rum"
+  },
+  {
+   "id": "pimms",
+   "name": "Pimm's"
+  },
+  {
+   "id": "au-juicy-peach",
+   "name": "AU Juicy Peach"
+  },
+  {
+   "id": "au-strawberry",
+   "name": "AU Strawberry"
+  },
+  {
+   "id": "bombay-sapphire",
+   "name": "Bombay Sapphire"
+  },
+  {
+   "id": "hennessy",
+   "name": "Hennessy"
+  },
+  {
+   "id": "johnnie-walker",
+   "name": "Johnnie Walker"
+  },
+  {
+   "id": "southern-comfort",
+   "name": "Southern Comfort"
+  },
+  {
+   "id": "tequila",
+   "name": "Tequila"
+  },
+  {
+   "id": "aperol",
+   "name": "Aperol"
+  },
+  {
+   "id": "limoncello",
+   "name": "Limoncello"
+  },
+  {
+   "id": "tanqueray",
+   "name": "Tanqueray"
+  },
+  {
+   "id": "elderflower-cordial",
+   "name": "Elderflower Cordial"
+  },
+  {
+   "id": "bacardi",
+   "name": "Bacardi"
+  },
+  {
+   "id": "hendricks",
+   "name": "Hendrick's"
+  },
+  {
+   "id": "disaronno",
+   "name": "Disaronno"
+  },
+  {
+   "id": "absolut-vanilia",
+   "name": "Absolut Vanilia"
+  },
+  {
+   "id": "smirnoff-mango-passionfruit",
+   "name": "Smirnoff Mango & Passionfruit"
+  },
+  {
+   "id": "smirnoff-raspberry",
+   "name": "Smirnoff Raspberry"
+  },
+  {
+   "id": "malibu",
+   "name": "Malibu"
+  },
+  {
+   "id": "archers",
+   "name": "Archers"
+  },
+  {
+   "id": "captain-morgan-tiki",
+   "name": "Captain Morgan Tiki"
+  },
+  {
+   "id": "bells",
+   "name": "Bell's"
+  },
+  {
+   "id": "beefeater-blood-orange",
+   "name": "Beefeater Blood Orange"
+  },
+  {
+   "id": "edinburgh-gin-rhubarb-ginger",
+   "name": "Edinburgh Gin Rhubarb & Ginger"
+  }
+ ],
+ "bars": [
+  {
+   "id": "bar-1",
+   "name": "Back bar 1",
+   "shelves": [
+    {
+     "name": "Shelf 1",
+     "rows": [
+      {
+       "id": "bar-1-s1-1",
+       "spirit": "au-pineapple"
+      },
+      {
+       "id": "bar-1-s1-2",
+       "spirit": "au-miami-mango"
+      },
+      {
+       "id": "bar-1-s1-3",
+       "spirit": "au-blue-razz"
+      },
+      {
+       "id": "bar-1-s1-4",
+       "spirit": "xix-mixed-berry"
+      },
+      {
+       "id": "bar-1-s1-5",
+       "spirit": "grey-goose"
+      },
+      {
+       "id": "bar-1-s1-6",
+       "spirit": "tanqueray-no-ten"
+      },
+      {
+       "id": "bar-1-s1-7",
+       "spirit": "captain-morgan-white-rum"
+      },
+      {
+       "id": "bar-1-s1-8",
+       "spirit": "pimms"
+      },
+      {
+       "id": "bar-1-s1-9",
+       "spirit": "au-juicy-peach"
+      },
+      {
+       "id": "bar-1-s1-10",
+       "spirit": "au-strawberry"
+      }
+     ]
+    },
+    {
+     "name": "Shelf 2",
+     "rows": [
+      {
+       "id": "bar-1-s2-1",
+       "spirit": "bombay-sapphire"
+      },
+      {
+       "id": "bar-1-s2-2",
+       "spirit": "hennessy"
+      },
+      {
+       "id": "bar-1-s2-3",
+       "spirit": "johnnie-walker"
+      },
+      {
+       "id": "bar-1-s2-4",
+       "spirit": "southern-comfort"
+      },
+      {
+       "id": "bar-1-s2-5",
+       "spirit": "tequila"
+      },
+      {
+       "id": "bar-1-s2-6",
+       "spirit": "aperol"
+      },
+      {
+       "id": "bar-1-s2-7",
+       "spirit": "limoncello"
+      },
+      {
+       "id": "bar-1-s2-8",
+       "spirit": "tanqueray"
+      },
+      {
+       "id": "bar-1-s2-9",
+       "spirit": "elderflower-cordial"
+      },
+      {
+       "id": "bar-1-s2-10",
+       "spirit": "bacardi"
+      },
+      {
+       "id": "bar-1-s2-11",
+       "spirit": "hendricks"
+      }
+     ]
+    },
+    {
+     "name": "Shelf 3",
+     "rows": [
+      {
+       "id": "bar-1-s3-1",
+       "spirit": "disaronno"
+      },
+      {
+       "id": "bar-1-s3-2",
+       "spirit": "absolut-vanilia"
+      },
+      {
+       "id": "bar-1-s3-3",
+       "spirit": "smirnoff-mango-passionfruit"
+      },
+      {
+       "id": "bar-1-s3-4",
+       "spirit": "smirnoff-raspberry"
+      },
+      {
+       "id": "bar-1-s3-5",
+       "spirit": "malibu"
+      },
+      {
+       "id": "bar-1-s3-6",
+       "spirit": "archers"
+      },
+      {
+       "id": "bar-1-s3-7",
+       "spirit": "captain-morgan-tiki"
+      },
+      {
+       "id": "bar-1-s3-8",
+       "spirit": "bells"
+      },
+      {
+       "id": "bar-1-s3-9",
+       "spirit": "beefeater-blood-orange"
+      },
+      {
+       "id": "bar-1-s3-10",
+       "spirit": "edinburgh-gin-rhubarb-ginger"
+      }
+     ]
+    },
+    {
+     "name": "Shelf 4",
+     "rows": [
+      {
+       "id": "bar-1-s4-1",
+       "spirit": "disaronno"
+      },
+      {
+       "id": "bar-1-s4-2",
+       "spirit": "absolut-vanilia"
+      },
+      {
+       "id": "bar-1-s4-3",
+       "spirit": "smirnoff-mango-passionfruit"
+      },
+      {
+       "id": "bar-1-s4-4",
+       "spirit": "smirnoff-raspberry"
+      },
+      {
+       "id": "bar-1-s4-5",
+       "spirit": "malibu"
+      },
+      {
+       "id": "bar-1-s4-6",
+       "spirit": "archers"
+      },
+      {
+       "id": "bar-1-s4-7",
+       "spirit": "captain-morgan-tiki"
+      },
+      {
+       "id": "bar-1-s4-8",
+       "spirit": "bells"
+      },
+      {
+       "id": "bar-1-s4-9",
+       "spirit": "beefeater-blood-orange"
+      },
+      {
+       "id": "bar-1-s4-10",
+       "spirit": "edinburgh-gin-rhubarb-ginger"
       }
      ]
     }
