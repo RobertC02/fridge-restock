@@ -1,5 +1,5 @@
 {
- "updated": "13 Dec 2026 (Glasswash, Shot station and iOrders back bars)",
+ "updated": "13 Dec 2026 (back bars and speed rails)",
  "order": "stockroom sheet 9 Nov 2026",
  "products": [
   {
@@ -2496,6 +2496,14 @@
   {
    "id": "volare-blue-curacao",
    "name": "Volare Blue Curaçao"
+  },
+  {
+   "id": "blackcurrant-cordial",
+   "name": "Blackcurrant Cordial"
+  },
+  {
+   "id": "lime-cordial",
+   "name": "Lime Cordial"
   }
  ],
  "bars": [
@@ -3247,6 +3255,99 @@
       {
        "id": "bar-iorders-s5-14",
        "spirit": "volare-blue-curacao"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bar-rails",
+   "name": "Speed rails",
+   "shelves": [
+    {
+     "name": "Speed rail 1",
+     "rows": [
+      {
+       "id": "bar-rails-s1-1",
+       "spirit": "smirnoff"
+      },
+      {
+       "id": "bar-rails-s1-2",
+       "spirit": "captain-morgan"
+      },
+      {
+       "id": "bar-rails-s1-3",
+       "spirit": "gordons-pink"
+      },
+      {
+       "id": "bar-rails-s1-4",
+       "spirit": "gordons"
+      },
+      {
+       "id": "bar-rails-s1-5",
+       "spirit": "blackcurrant-cordial"
+      },
+      {
+       "id": "bar-rails-s1-6",
+       "spirit": "lime-cordial"
+      }
+     ]
+    },
+    {
+     "name": "Speed rail 2",
+     "rows": [
+      {
+       "id": "bar-rails-s2-1",
+       "spirit": "smirnoff"
+      },
+      {
+       "id": "bar-rails-s2-2",
+       "spirit": "captain-morgan"
+      },
+      {
+       "id": "bar-rails-s2-3",
+       "spirit": "gordons-pink"
+      },
+      {
+       "id": "bar-rails-s2-4",
+       "spirit": "gordons"
+      },
+      {
+       "id": "bar-rails-s2-5",
+       "spirit": "blackcurrant-cordial"
+      },
+      {
+       "id": "bar-rails-s2-6",
+       "spirit": "lime-cordial"
+      }
+     ]
+    },
+    {
+     "name": "Speed rail 3",
+     "rows": [
+      {
+       "id": "bar-rails-s3-1",
+       "spirit": "smirnoff"
+      },
+      {
+       "id": "bar-rails-s3-2",
+       "spirit": "captain-morgan"
+      },
+      {
+       "id": "bar-rails-s3-3",
+       "spirit": "gordons-pink"
+      },
+      {
+       "id": "bar-rails-s3-4",
+       "spirit": "gordons"
+      },
+      {
+       "id": "bar-rails-s3-5",
+       "spirit": "blackcurrant-cordial"
+      },
+      {
+       "id": "bar-rails-s3-6",
+       "spirit": "lime-cordial"
       }
      ]
     }

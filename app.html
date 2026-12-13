@@ -480,6 +480,10 @@ const barRows = () => (S.bars || []).flatMap(b => b.shelves.flatMap(sh => sh.row
 const onBar = x => barRows().some(r => r.spirit === x.id);
 const spNeed = x => onBar(x) ? barRows().reduce((t, r) => t + (r.spirit === x.id ? S.spcounts?.[r.id] || 0 : 0), 0) : x.n || 0;
 const spWant = () => spirits().filter(x => spNeed(x) > 0);
+const spView = () => ui.spview || (spWant().length ? 'pick' : 'need');
+// The back bar shown on What's needed, picked with the buttons at the top like the fridges
+const spBar = () => S.tab === 'spirits' && spView() === 'need' && S.bars?.[Math.min(S.bar || 0, S.bars.length - 1)];
+const spotsNeeded = rows => rows.filter(r => S.spcounts?.[r.id]).length;
 // Take back bar plans from fridges.json. Spirits already on the list are matched by name, so their ticks stay.
 // Spirits that were on the old plans but not the new ones (renamed or merged) are dropped; hand-added ones stay.
 function takeBars(d) {
@@ -504,8 +508,9 @@ function renderSpirits() {
   const spot = r => { const n = S.spcounts?.[r.id] || 0, b = (v, l, aria) => `<button data-act="sprow" data-row="${r.id}" data-n="${v}" aria-label="${aria}">${l}</button>`;
     // A spot can hold more than one bottle (cap), like the shot station's 3 of each
     return `<div class="sprow${n ? ' is-short' : ''}"><span class="pname">${name(r.spirit)}${r.cap > 1 ? ` <span class="cap">holds ${r.cap}</span>` : ''}</span>${b(n - 1, '−', 'Need one fewer')}<output>${n}</output>${b(Math.min(n + 1, r.cap || 99), '+', 'Need one more')}</div>`; };
-  const barCards = (S.bars || []).map(bar => `<section class="card"><h2>${esc(bar.name)}</h2>
-      ${bar.shelves.map(sh => `<div><div class="label">${esc(sh.name)}</div>${sh.rows.map(spot).join('')}</div>`).join('')}</section>`).join('');
+  const bar = spBar(), bi = S.bars?.indexOf(bar), nextBar = bar && S.bars[bi + 1];
+  const barCards = bar ? `${bar.shelves.map((sh, si) => `<section class="shelf" id="shelf-${si}"><div class="label">${esc(sh.name)}</div>${sh.rows.map(spot).join('')}</section>`).join('')}
+      ${nextBar ? `<button class="btn primary" data-act="spbar" data-i="${bi + 1}">Next: ${esc(nextBar.name)}</button>` : ''}` : '';
   const others = L.filter(x => !onBar(x));
   const b = (x, v, label, aria) => `<button data-act="spneed" data-id="${x.id}" data-n="${v}" aria-label="${aria}">${label}</button>`;
   const all = others.map(x => `<div class="row${x.n ? ' is-short' : ''}"><div class="row-head"><div class="pname">${esc(x.name)}</div>
@@ -513,7 +518,7 @@ function renderSpirits() {
       ${ui.spedit ? `<div class="addrow"><input id="sp-${x.id}" value="${esc(x.name)}" data-ch="spname" data-id="${x.id}" aria-label="Spirit name">${armBtn(`spdel:${x.id}`, 'Remove', 'btn small danger')}</div>`
         : `<div class="stepper">${b(x, x.n - 1, '−', 'Need one fewer')}<output>${x.n}</output>${b(x, x.n + 1, '+', 'Need one more')}${b(x, 0, 'None', 'None needed')}</div>`}</div>`).join('');
   // Two screens, like bottling up: set what's needed, then a pick list of just those
-  const view = ui.spview || (want.length ? 'pick' : 'need');
+  const view = spView();
   const views = `<div class="chips" role="group" aria-label="Spirits screen">
       <button class="chip" data-act="spview" data-v="need" aria-pressed="${view === 'need'}">What's needed</button>
       <button class="chip" data-act="spview" data-v="pick" aria-pressed="${view === 'pick'}">Spirits pick list${left ? `<span class="n">${left}</span>` : ''}</button></div>`;
@@ -524,7 +529,7 @@ function renderSpirits() {
       <p class="hint">Starting a new spirits list sets every spirit back to none needed. Your list of spirits stays.</p>`
       : `<div class="empty">No spirits needed yet.</div><button class="btn primary" data-act="spview" data-v="need">Set what's needed</button>`}`;
   return `${views}
-    ${barCards ? `<p class="hint">Tap + on each bottle that needs replacing. The same spirit on two spots adds up on the pick list.</p>${barCards}` : ''}
+    ${barCards ? `<p class="hint">Tap + on each bottle that needs replacing on ${esc(bar.name)}. The same spirit on two spots adds up on the pick list.</p>${barCards}` : ''}
     <section class="card"><h2>${barCards ? 'Other spirits' : 'All spirits'}</h2>
       <p class="hint">${barCards ? 'Spirits that aren\'t on a back bar plan yet.' : 'Set how many bottles of each the back bar needs, then open the spirits pick list.'}</p>
       ${all || '<p class="hint">None yet. Add them below.</p>'}
@@ -546,11 +551,14 @@ function render() {
     `<button data-act="tab" data-tab="${t}"${S.tab === t ? ' aria-current="page"' : ''}>${l}${badge[t] ? `<span class="badge">${badge[t]}</span>` : ''}</button>`).join('');
   document.getElementById('undo').disabled = !undoStack.length;
   // Fridge and shelf buttons stay in the header on the Count screen
-  const f = S.tab === 'count' && S.fridges[S.fridge], fb = document.getElementById('fridgebar');
-  fb.innerHTML = f ? S.fridges.map((x, i) => { const n = shortRows(x);
-    return `<button class="chip" data-act="fridge" data-i="${i}" aria-pressed="${i === S.fridge}">${esc(x.name)}${n ? `<span class="n">${n}</span>` : ''}</button>`; }).join('') : '';
-  if (f) showChip(fb, fb.children[S.fridge]);
-  document.getElementById('shelfbar').innerHTML = f && f.shelves.length > 1 ? f.shelves.map((sh, si) => { const n = shelfShort(sh);
+  // Fridge and shelf buttons on Count; back bar and shelf buttons on Spirits → What's needed
+  const f = S.tab === 'count' && S.fridges[S.fridge], bar = spBar(), fb = document.getElementById('fridgebar');
+  const chip = (act, i, on, name, n) => `<button class="chip" data-act="${act}" data-i="${i}" aria-pressed="${on}">${esc(name)}${n ? `<span class="n">${n}</span>` : ''}</button>`;
+  fb.innerHTML = f ? S.fridges.map((x, i) => chip('fridge', i, i === S.fridge, x.name, shortRows(x))).join('')
+    : bar ? S.bars.map((x, i) => chip('spbar', i, x === bar, x.name, spotsNeeded(x.shelves.flatMap(sh => sh.rows)))).join('') : '';
+  if (f) showChip(fb, fb.children[S.fridge]); else if (bar) showChip(fb, fb.children[S.bars.indexOf(bar)]);
+  const shs = f ? f.shelves : bar ? bar.shelves : [];
+  document.getElementById('shelfbar').innerHTML = shs.length > 1 ? shs.map((sh, si) => { const n = f ? shelfShort(sh) : spotsNeeded(sh.rows);
     return `<button class="chip" data-act="shelf" data-s="${si}">${esc(sh.name)}${n ? `<span class="n">${n}</span>` : ''}</button>`; }).join('') : '';
   markShelf();
   renderGrab();
@@ -628,11 +636,11 @@ const edited = () => { S.sample = false; };
 const note = (msg, bad = false) => { ui.msg = msg; ui.bad = bad; };
 
 const undoStack = [];
-const dataKey = () => { const { tab, fridge, scope, mute, sort, pace, ...d } = S; return JSON.stringify(d); }; // screen position isn't undoable
+const dataKey = () => { const { tab, fridge, bar, scope, mute, sort, pace, ...d } = S; return JSON.stringify(d); }; // screen position isn't undoable
 
 const acts = {
   undo: () => { if (!undoStack.length) return false;
-    S = { ...JSON.parse(undoStack.pop()), tab: S.tab, fridge: S.fridge, scope: S.scope, mute: S.mute, sort: S.sort, pace: S.pace }; ui.armed = null; ui.edit = null; },
+    S = { ...JSON.parse(undoStack.pop()), tab: S.tab, fridge: S.fridge, bar: S.bar, scope: S.scope, mute: S.mute, sort: S.sort, pace: S.pace }; ui.armed = null; ui.edit = null; },
   gstart: () => { if (!ui.crate) ui.lastGrab = Date.now(); ui.grab = { queue: pickList().filter(i => !isDone(i)).map(i => i.pid), i: 0 }; mediaOn(); sayCurrent(); },
   gnext: () => { const it = grabItem(); if (it) { const was = grabbed(it); setGrabbed(it, it.qty); learn(it, was); }
     ui.grab.i++; settle(); sayCurrent(); },
@@ -674,6 +682,7 @@ const acts = {
   spgot: b => { const x = spirits().find(x => x.id === b.dataset.id); x.got = !x.got; },
   spedit: () => { ui.spedit = !ui.spedit; },
   spview: b => { ui.spview = b.dataset.v; scrollTo(0, 0); },
+  spbar: b => { S.bar = +b.dataset.i; scrollTo(0, 0); },
   spdel: b => { if (!armed(b.dataset.key)) return false; S.spirits = spirits().filter(x => x.id !== b.dataset.key.split(':')[1]); },
   spnew: b => { if (!armed(b.dataset.key)) return false; spirits().forEach(x => { x.n = 0; x.got = false; }); S.spcounts = {}; scrollTo(0, 0); },
   clearsample: b => { if (!armed(b.dataset.key)) return false; S = { products: [], fridges: [], counts: {}, got: {}, tab: 'setup', fridge: 0, spirits: S.spirits, bars: S.bars, spcounts: S.spcounts }; },
