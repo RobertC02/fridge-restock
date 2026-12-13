@@ -242,9 +242,10 @@ const shelfShort = sh => groups(sh).filter(g => !isOos(g[0].product) && g.some(r
 const shortRows = f => f.shelves.reduce((n, sh) => n + shelfShort(sh), 0);
 
 function pickList() {
-  const by = new Map();
+  const by = new Map(), cap = {};
   for (const { f, r } of allRows()) {
     if (!inScope(f)) continue;
+    const k = r.product + ' ' + f.id; cap[k] = (cap[k] || 0) + r.cap; // what this product's rows hold in this fridge
     const n = need(r);
     if (!n || !prod(r.product) || isOos(r.product)) continue;
     const it = by.get(r.product) || { pid: r.product, qty: 0, from: new Map(), by: {} };
@@ -255,7 +256,10 @@ function pickList() {
   const order = id => S.products.findIndex(p => p.id === id);
   // "Biggest first" sorts by what's still left to grab, so finished items drop to the bottom
   const left = i => i.qty - grabbed(i);
-  return [...by.values()].sort((a, b) => (S.sort === 'big' ? left(b) - left(a) : 0) || order(a.pid) - order(b.pid));
+  // "Most urgent" sorts by how empty it is upstairs: the share of its rows still missing, in its emptiest fridge
+  const empty = i => Math.max(...Object.entries(i.by).map(([fid, q]) => (q - Math.min(S.got?.[i.pid]?.[fid] || 0, q)) / cap[i.pid + ' ' + fid]));
+  const key = { big: left, urgent: empty }[S.sort];
+  return [...by.values()].sort((a, b) => (key ? key(b) - key(a) : 0) || order(a.pid) - order(b.pid));
 }
 
 // Two-tap confirm (the artifact viewer blocks confirm())
@@ -391,10 +395,11 @@ function renderPick() {
     <div class="chips wrap" role="group" aria-label="Fridges to grab for">${chips}</div>
     <div class="summary"><span class="big">${left}</span><span>bottles left to grab for ${forWhat}${left < total ? ` (of ${total})` : ''}, ${items.length} product${items.length === 1 ? '' : 's'}</span></div>
     ${items.length ? progress(items) : ''}
-    ${items.length ? `<div class="chips" role="group" aria-label="Sort the list">
-      <button class="chip" data-act="sort" data-v="" aria-pressed="${S.sort !== 'big'}">Stockroom order</button>
+    ${items.length ? `<div class="chips wrap" role="group" aria-label="Sort the list">
+      <button class="chip" data-act="sort" data-v="" aria-pressed="${!S.sort}">Stockroom order</button>
+      <button class="chip" data-act="sort" data-v="urgent" aria-pressed="${S.sort === 'urgent'}">Most urgent</button>
       <button class="chip" data-act="sort" data-v="big" aria-pressed="${S.sort === 'big'}">Biggest first</button></div>
-    <p class="hint">${S.sort === 'big' ? 'Biggest amounts first.' : 'In the order you walk the stockroom.'} Tap an item once it's in your crate, or tap its number if you could only take some. ${done} of ${items.length} done.</p>` : ''}
+    <p class="hint">${{ big: 'Biggest amounts first.', urgent: 'Emptiest in the fridges first, so the bar runs out of nothing.' }[S.sort] || 'In the order you walk the stockroom.'} Tap an item once it's in your crate, or tap its number if you could only take some. ${done} of ${items.length} done.</p>` : ''}
     ${items.some(i => !isDone(i)) ? `<button class="btn primary" data-act="gstart">Grab mode: one at a time${S.mute ? '' : ', read aloud'}</button>` : ''}
     ${items.length && items.every(isDone) && ui.stocked !== ui.lastGot ? `<button class="btn primary" data-act="stocked">All in the fridges</button>
       <p class="hint">Tap when the last bottle is in, so the time left can include filling the fridges.</p>` : ''}
