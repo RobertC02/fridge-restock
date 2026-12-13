@@ -59,7 +59,7 @@ main{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:18px;
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);
   padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-.tabs-in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tabs-in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
 .tabs button{height:48px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-family:var(--display);font-size:19px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
 .tabs button[aria-current="page"]{background:var(--sunk);color:var(--fg)}
 .badge{display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--accent);color:var(--accent-fg);font-size:15px;line-height:22px;font-variant-numeric:tabular-nums}
@@ -123,6 +123,7 @@ main{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:18px;
 .out-btn{padding:0 6px;font-size:13px;line-height:1.15;color:var(--muted)}
 .row.is-out{background:var(--sunk);border-style:dashed}
 .row.is-out .pname{color:var(--muted);text-decoration:line-through}
+.pick-li.sp{grid-template-columns:1fr auto}
 .box{width:28px;height:28px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;font-weight:700;color:transparent}
 .qty{font-family:var(--display);font-size:34px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 .from{color:var(--muted);font-size:13px}
@@ -477,14 +478,41 @@ function renderSetup() {
     </section>`;
 }
 
+// ---- Spirits: its own list for now, until there are back bar plans. Each spirit is { id, name, n: bottles needed, got }
+const spirits = () => S.spirits ??= [];
+function renderSpirits() {
+  const L = spirits(), want = L.filter(x => x.n > 0), left = want.filter(x => !x.got).reduce((t, x) => t + x.n, 0);
+  const toGet = want.map(x => `<li class="pick-li sp${x.got ? ' is-done' : ''}">
+      <button class="pick" data-act="spgot" data-id="${x.id}" aria-pressed="${!!x.got}"><span class="box" aria-hidden="true">✓</span>
+        <div class="pname">${esc(x.name)}</div></button>
+      <span class="qty-btn"><span class="qty">${x.n}</span></span></li>`).join('');
+  const b = (x, v, label, aria) => `<button data-act="spneed" data-id="${x.id}" data-n="${v}" aria-label="${aria}">${label}</button>`;
+  const all = L.map(x => `<div class="row${x.n ? ' is-short' : ''}"><div class="row-head"><div class="pname">${esc(x.name)}</div>
+      <span class="need${x.n ? '' : ' ok'}">${x.n ? `Need ${x.n}` : 'None'}</span></div>
+      ${ui.spedit ? `<div class="addrow"><input id="sp-${x.id}" value="${esc(x.name)}" data-ch="spname" data-id="${x.id}" aria-label="Spirit name">${armBtn(`spdel:${x.id}`, 'Remove', 'btn small danger')}</div>`
+        : `<div class="stepper">${b(x, x.n - 1, '−', 'Need one fewer')}<output>${x.n}</output>${b(x, x.n + 1, '+', 'Need one more')}${b(x, 0, 'None', 'None needed')}</div>`}</div>`).join('');
+  return `<div class="summary"><span class="big">${left}</span><span>spirit bottles left to get${want.length ? `, ${want.filter(x => !x.got).length} of ${want.length} spirits` : ''}</span></div>
+    ${want.length ? `<ul class="picks">${toGet}</ul><p class="hint">Tap a spirit once you have it.</p>` : `<div class="empty">No spirits needed yet. Tap + on any below.</div>`}
+    <section class="card"><h2>All spirits</h2>
+      <p class="hint">Set how many bottles of each the back bar needs. They show at the top to grab.</p>
+      ${all || '<p class="hint">No spirits yet. Add them below.</p>'}
+      <div class="addrow"><input id="newsp" placeholder="New spirit, e.g. Smirnoff" aria-label="New spirit name">
+        <button class="btn" data-act="spadd">Add</button></div>
+      ${L.length ? `<button class="btn small" data-act="spedit">${ui.spedit ? 'Done editing' : 'Rename or remove spirits'}</button>` : ''}
+    </section>
+    ${want.length ? `<div class="actions">${armBtn('spnew', 'Start a new spirits list')}</div>
+    <p class="hint">Starting a new spirits list sets every spirit back to none needed. Your list of spirits stays.</p>` : ''}`;
+}
+
 const main = document.getElementById('main');
 function render() {
-  main.innerHTML = S.tab === 'pick' ? renderPick() : S.tab === 'setup' ? renderSetup() : renderCount();
+  main.innerHTML = S.tab === 'pick' ? renderPick() : S.tab === 'spirits' ? renderSpirits() : S.tab === 'setup' ? renderSetup() : renderCount();
   const items = pickList(), total = items.reduce((t, i) => t + i.qty - grabbed(i), 0);
   const left = items.filter(i => !isDone(i)).length;
   document.getElementById('tally').innerHTML = `<b>${total}</b> to grab`;
-  document.getElementById('tabs').innerHTML = [['count', 'Count'], ['pick', 'Pick list'], ['setup', 'Setup']].map(([t, l]) =>
-    `<button data-act="tab" data-tab="${t}"${S.tab === t ? ' aria-current="page"' : ''}>${l}${t === 'pick' && left ? `<span class="badge">${left}</span>` : ''}</button>`).join('');
+  const spLeft = spirits().filter(x => x.n > 0 && !x.got).length, badge = { pick: left, spirits: spLeft };
+  document.getElementById('tabs').innerHTML = [['count', 'Count'], ['pick', 'Pick list'], ['spirits', 'Spirits'], ['setup', 'Setup']].map(([t, l]) =>
+    `<button data-act="tab" data-tab="${t}"${S.tab === t ? ' aria-current="page"' : ''}>${l}${badge[t] ? `<span class="badge">${badge[t]}</span>` : ''}</button>`).join('');
   document.getElementById('undo').disabled = !undoStack.length;
   // Fridge and shelf buttons stay in the header on the Count screen
   const f = S.tab === 'count' && S.fridges[S.fridge], fb = document.getElementById('fridgebar');
@@ -606,7 +634,14 @@ const acts = {
   stocked: () => { const gap = (Date.now() - (ui.lastGot || 0)) / 1000; // the last crate run
     ui.stocked = ui.lastGot; if (gap >= 10 && gap < 1800) learnFill(gap, ui.crate); ui.crate = 0; },
   newnight: b => { if (!armed(b.dataset.key)) return false; ui.crate = 0; S.counts = {}; S.got = {}; S.fridge = 0; S.tab = 'count'; scrollTo(0, 0); },
-  clearsample: b => { if (!armed(b.dataset.key)) return false; S = { products: [], fridges: [], counts: {}, got: {}, tab: 'setup', fridge: 0 }; },
+  spadd: () => { const el = document.getElementById('newsp'), name = el.value.trim(); if (!name) return false;
+    spirits().push({ id: uid(), name, n: 0 }); },
+  spneed: b => { const x = spirits().find(x => x.id === b.dataset.id); x.n = Math.max(0, +b.dataset.n); if (!x.n) x.got = false; },
+  spgot: b => { const x = spirits().find(x => x.id === b.dataset.id); x.got = !x.got; },
+  spedit: () => { ui.spedit = !ui.spedit; },
+  spdel: b => { if (!armed(b.dataset.key)) return false; S.spirits = spirits().filter(x => x.id !== b.dataset.key.split(':')[1]); },
+  spnew: b => { if (!armed(b.dataset.key)) return false; spirits().forEach(x => { x.n = 0; x.got = false; }); scrollTo(0, 0); },
+  clearsample: b => { if (!armed(b.dataset.key)) return false; S = { products: [], fridges: [], counts: {}, got: {}, tab: 'setup', fridge: 0, spirits: S.spirits }; },
   padd: () => { const el = document.getElementById('newp'), name = el.value.trim(); if (!name) return false;
     S.products.push({ id: uid(), name }); edited(); },
   pmove: b => { const i = S.products.findIndex(p => p.id === b.dataset.pid), j = i + +b.dataset.d;
@@ -633,7 +668,7 @@ const acts = {
     rows.splice(+b.dataset.r + 1, 0, { id: uid(), product: r.product, cap: r.cap }); edited(); },
   rdel: b => { const sh = S.fridges[+b.dataset.f].shelves[+b.dataset.s]; sh.rows = sh.rows.filter(r => r.id !== b.dataset.row);
     delete S.counts[b.dataset.row]; edited(); },
-  copy: () => { const text = JSON.stringify({ products: S.products, fridges: S.fridges });
+  copy: () => { const text = JSON.stringify({ products: S.products, fridges: S.fridges, spirits: S.spirits });
     navigator.clipboard.writeText(text).then(() => { note('Backup copied. Paste it into Notes to keep it safe.'); render(); })
       .catch(() => { note('Copying was blocked. The backup is in the box below, selected, so you can copy it yourself.'); render();
         const t = document.getElementById('restore'); t.value = text; t.select(); });
@@ -665,7 +700,7 @@ const acts = {
   restore: b => { let d; try { d = JSON.parse(document.getElementById('restore').value); } catch {}
     if (!d || !Array.isArray(d.products) || !Array.isArray(d.fridges)) { ui.armed = null; note("That doesn't look like a backup from this app.", true); return; }
     if (!armed(b.dataset.key)) return false;
-    S = { products: d.products, fridges: d.fridges, counts: {}, got: {}, tab: 'setup', fridge: 0 }; note('Backup restored.'); },
+    S = { products: d.products, fridges: d.fridges, counts: {}, got: {}, tab: 'setup', fridge: 0, spirits: d.spirits || S.spirits }; note('Backup restored.'); },
 };
 const changes = {
   pname: t => { const p = prod(t.dataset.pid), v = t.value.trim(); if (v) p.name = v; },
@@ -673,6 +708,7 @@ const changes = {
   fname: t => { const v = t.value.trim(); if (v) S.fridges[+t.dataset.f].name = v; },
   sname: t => { const v = t.value.trim(); if (v) S.fridges[+t.dataset.f].shelves[+t.dataset.s].name = v; },
   rprod: t => { findRow(t.dataset.row).product = t.value; },
+  spname: t => { const v = t.value.trim(); if (v) spirits().find(x => x.id === t.dataset.id).name = v; },
   voice: t => { S.voice = t.value; },
   rate: t => { S.rate = +t.value; },
   rcap: t => { const r = findRow(t.dataset.row), v = parseInt(t.value, 10); if (v >= 1) r.cap = Math.min(v, 48); },
