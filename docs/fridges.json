@@ -1,5 +1,5 @@
 {
- "updated": "13 Dec 2026 (back bars and speed rails)",
+ "updated": "13 Dec 2026 (spirits mode, matching shelves grouped)",
  "order": "stockroom sheet 9 Nov 2026",
  "products": [
   {
@@ -2516,43 +2516,53 @@
      "rows": [
       {
        "id": "bar-1-s1-1",
-       "spirit": "au-pineapple"
+       "product": "au-pineapple",
+       "cap": 1
       },
       {
        "id": "bar-1-s1-2",
-       "spirit": "au-miami-mango"
+       "product": "au-miami-mango",
+       "cap": 1
       },
       {
        "id": "bar-1-s1-3",
-       "spirit": "au-blue-razz"
+       "product": "au-blue-razz",
+       "cap": 1
       },
       {
        "id": "bar-1-s1-4",
-       "spirit": "xix-mixed-berry"
+       "product": "xix-mixed-berry",
+       "cap": 1
       },
       {
        "id": "bar-1-s1-5",
-       "spirit": "grey-goose"
+       "product": "grey-goose",
+       "cap": 1
       },
       {
        "id": "bar-1-s1-6",
-       "spirit": "tanqueray-no-ten"
+       "product": "tanqueray-no-ten",
+       "cap": 1
       },
       {
        "id": "bar-1-s1-7",
-       "spirit": "captain-morgan-white-rum"
+       "product": "captain-morgan-white-rum",
+       "cap": 1
       },
       {
        "id": "bar-1-s1-8",
-       "spirit": "pimms"
+       "product": "pimms",
+       "cap": 1
       },
       {
        "id": "bar-1-s1-9",
-       "spirit": "au-juicy-peach"
+       "product": "au-juicy-peach",
+       "cap": 1
       },
       {
        "id": "bar-1-s1-10",
-       "spirit": "au-strawberry"
+       "product": "au-strawberry",
+       "cap": 1
       }
      ]
     },
@@ -2561,137 +2571,163 @@
      "rows": [
       {
        "id": "bar-1-s2-1",
-       "spirit": "bombay-sapphire"
+       "product": "bombay-sapphire",
+       "cap": 1
       },
       {
        "id": "bar-1-s2-2",
-       "spirit": "hennessy"
+       "product": "hennessy",
+       "cap": 1
       },
       {
        "id": "bar-1-s2-3",
-       "spirit": "johnnie-walker"
+       "product": "johnnie-walker",
+       "cap": 1
       },
       {
        "id": "bar-1-s2-4",
-       "spirit": "southern-comfort"
+       "product": "southern-comfort",
+       "cap": 1
       },
       {
        "id": "bar-1-s2-5",
-       "spirit": "tequila"
+       "product": "tequila",
+       "cap": 1
       },
       {
        "id": "bar-1-s2-6",
-       "spirit": "aperol"
+       "product": "aperol",
+       "cap": 1
       },
       {
        "id": "bar-1-s2-7",
-       "spirit": "limoncello"
+       "product": "limoncello",
+       "cap": 1
       },
       {
        "id": "bar-1-s2-8",
-       "spirit": "tanqueray"
+       "product": "tanqueray",
+       "cap": 1
       },
       {
        "id": "bar-1-s2-9",
-       "spirit": "elderflower-cordial"
+       "product": "elderflower-cordial",
+       "cap": 1
       },
       {
        "id": "bar-1-s2-10",
-       "spirit": "bacardi"
+       "product": "bacardi",
+       "cap": 1
       },
       {
        "id": "bar-1-s2-11",
-       "spirit": "hendricks"
+       "product": "hendricks",
+       "cap": 1
       }
      ]
     },
     {
-     "name": "Shelf 3",
+     "name": "Shelves 3 & 4",
      "rows": [
       {
        "id": "bar-1-s3-1",
-       "spirit": "disaronno"
+       "product": "disaronno",
+       "cap": 1
+      },
+      {
+       "id": "bar-1-s4-1",
+       "product": "disaronno",
+       "cap": 1
       },
       {
        "id": "bar-1-s3-2",
-       "spirit": "absolut-vanilia"
-      },
-      {
-       "id": "bar-1-s3-3",
-       "spirit": "smirnoff-mango-passionfruit"
-      },
-      {
-       "id": "bar-1-s3-4",
-       "spirit": "smirnoff-raspberry"
-      },
-      {
-       "id": "bar-1-s3-5",
-       "spirit": "malibu"
-      },
-      {
-       "id": "bar-1-s3-6",
-       "spirit": "archers"
-      },
-      {
-       "id": "bar-1-s3-7",
-       "spirit": "captain-morgan-tiki"
-      },
-      {
-       "id": "bar-1-s3-8",
-       "spirit": "bells"
-      },
-      {
-       "id": "bar-1-s3-9",
-       "spirit": "beefeater-blood-orange"
-      },
-      {
-       "id": "bar-1-s3-10",
-       "spirit": "edinburgh-gin-rhubarb-ginger"
-      }
-     ]
-    },
-    {
-     "name": "Shelf 4",
-     "rows": [
-      {
-       "id": "bar-1-s4-1",
-       "spirit": "disaronno"
+       "product": "absolut-vanilia",
+       "cap": 1
       },
       {
        "id": "bar-1-s4-2",
-       "spirit": "absolut-vanilia"
+       "product": "absolut-vanilia",
+       "cap": 1
+      },
+      {
+       "id": "bar-1-s3-3",
+       "product": "smirnoff-mango-passionfruit",
+       "cap": 1
       },
       {
        "id": "bar-1-s4-3",
-       "spirit": "smirnoff-mango-passionfruit"
+       "product": "smirnoff-mango-passionfruit",
+       "cap": 1
+      },
+      {
+       "id": "bar-1-s3-4",
+       "product": "smirnoff-raspberry",
+       "cap": 1
       },
       {
        "id": "bar-1-s4-4",
-       "spirit": "smirnoff-raspberry"
+       "product": "smirnoff-raspberry",
+       "cap": 1
+      },
+      {
+       "id": "bar-1-s3-5",
+       "product": "malibu",
+       "cap": 1
       },
       {
        "id": "bar-1-s4-5",
-       "spirit": "malibu"
+       "product": "malibu",
+       "cap": 1
+      },
+      {
+       "id": "bar-1-s3-6",
+       "product": "archers",
+       "cap": 1
       },
       {
        "id": "bar-1-s4-6",
-       "spirit": "archers"
+       "product": "archers",
+       "cap": 1
+      },
+      {
+       "id": "bar-1-s3-7",
+       "product": "captain-morgan-tiki",
+       "cap": 1
       },
       {
        "id": "bar-1-s4-7",
-       "spirit": "captain-morgan-tiki"
+       "product": "captain-morgan-tiki",
+       "cap": 1
+      },
+      {
+       "id": "bar-1-s3-8",
+       "product": "bells",
+       "cap": 1
       },
       {
        "id": "bar-1-s4-8",
-       "spirit": "bells"
+       "product": "bells",
+       "cap": 1
+      },
+      {
+       "id": "bar-1-s3-9",
+       "product": "beefeater-blood-orange",
+       "cap": 1
       },
       {
        "id": "bar-1-s4-9",
-       "spirit": "beefeater-blood-orange"
+       "product": "beefeater-blood-orange",
+       "cap": 1
+      },
+      {
+       "id": "bar-1-s3-10",
+       "product": "edinburgh-gin-rhubarb-ginger",
+       "cap": 1
       },
       {
        "id": "bar-1-s4-10",
-       "spirit": "edinburgh-gin-rhubarb-ginger"
+       "product": "edinburgh-gin-rhubarb-ginger",
+       "cap": 1
       }
      ]
     }
@@ -2706,43 +2742,53 @@
      "rows": [
       {
        "id": "bar-glasswash-2-s1-1",
-       "spirit": "au-pineapple"
+       "product": "au-pineapple",
+       "cap": 1
       },
       {
        "id": "bar-glasswash-2-s1-2",
-       "spirit": "au-miami-mango"
+       "product": "au-miami-mango",
+       "cap": 1
       },
       {
        "id": "bar-glasswash-2-s1-3",
-       "spirit": "au-blue-razz"
+       "product": "au-blue-razz",
+       "cap": 1
       },
       {
        "id": "bar-glasswash-2-s1-4",
-       "spirit": "xix-mixed-berry"
+       "product": "xix-mixed-berry",
+       "cap": 1
       },
       {
        "id": "bar-glasswash-2-s1-5",
-       "spirit": "grey-goose"
+       "product": "grey-goose",
+       "cap": 1
       },
       {
        "id": "bar-glasswash-2-s1-6",
-       "spirit": "tanqueray-no-ten"
+       "product": "tanqueray-no-ten",
+       "cap": 1
       },
       {
        "id": "bar-glasswash-2-s1-7",
-       "spirit": "captain-morgan-white-rum"
+       "product": "captain-morgan-white-rum",
+       "cap": 1
       },
       {
        "id": "bar-glasswash-2-s1-8",
-       "spirit": "pimms"
+       "product": "pimms",
+       "cap": 1
       },
       {
        "id": "bar-glasswash-2-s1-9",
-       "spirit": "au-juicy-peach"
+       "product": "au-juicy-peach",
+       "cap": 1
       },
       {
        "id": "bar-glasswash-2-s1-10",
-       "spirit": "au-strawberry"
+       "product": "au-strawberry",
+       "cap": 1
       }
      ]
     },
@@ -2751,137 +2797,163 @@
      "rows": [
       {
        "id": "bar-glasswash-2-s2-1",
-       "spirit": "bombay-sapphire"
+       "product": "bombay-sapphire",
+       "cap": 1
       },
       {
        "id": "bar-glasswash-2-s2-2",
-       "spirit": "hennessy"
+       "product": "hennessy",
+       "cap": 1
       },
       {
        "id": "bar-glasswash-2-s2-3",
-       "spirit": "johnnie-walker"
+       "product": "johnnie-walker",
+       "cap": 1
       },
       {
        "id": "bar-glasswash-2-s2-4",
-       "spirit": "southern-comfort"
+       "product": "southern-comfort",
+       "cap": 1
       },
       {
        "id": "bar-glasswash-2-s2-5",
-       "spirit": "tequila"
+       "product": "tequila",
+       "cap": 1
       },
       {
        "id": "bar-glasswash-2-s2-6",
-       "spirit": "aperol"
+       "product": "aperol",
+       "cap": 1
       },
       {
        "id": "bar-glasswash-2-s2-7",
-       "spirit": "limoncello"
+       "product": "limoncello",
+       "cap": 1
       },
       {
        "id": "bar-glasswash-2-s2-8",
-       "spirit": "tanqueray"
+       "product": "tanqueray",
+       "cap": 1
       },
       {
        "id": "bar-glasswash-2-s2-9",
-       "spirit": "elderflower-cordial"
+       "product": "elderflower-cordial",
+       "cap": 1
       },
       {
        "id": "bar-glasswash-2-s2-10",
-       "spirit": "bacardi"
+       "product": "bacardi",
+       "cap": 1
       },
       {
        "id": "bar-glasswash-2-s2-11",
-       "spirit": "hendricks"
+       "product": "hendricks",
+       "cap": 1
       }
      ]
     },
     {
-     "name": "Shelf 3",
+     "name": "Shelves 3 & 4",
      "rows": [
       {
        "id": "bar-glasswash-2-s3-1",
-       "spirit": "disaronno"
+       "product": "disaronno",
+       "cap": 1
+      },
+      {
+       "id": "bar-glasswash-2-s4-1",
+       "product": "disaronno",
+       "cap": 1
       },
       {
        "id": "bar-glasswash-2-s3-2",
-       "spirit": "absolut-vanilia"
-      },
-      {
-       "id": "bar-glasswash-2-s3-3",
-       "spirit": "smirnoff-mango-passionfruit"
-      },
-      {
-       "id": "bar-glasswash-2-s3-4",
-       "spirit": "smirnoff-raspberry"
-      },
-      {
-       "id": "bar-glasswash-2-s3-5",
-       "spirit": "malibu"
-      },
-      {
-       "id": "bar-glasswash-2-s3-6",
-       "spirit": "archers"
-      },
-      {
-       "id": "bar-glasswash-2-s3-7",
-       "spirit": "captain-morgan-tiki"
-      },
-      {
-       "id": "bar-glasswash-2-s3-8",
-       "spirit": "bells"
-      },
-      {
-       "id": "bar-glasswash-2-s3-9",
-       "spirit": "beefeater-blood-orange"
-      },
-      {
-       "id": "bar-glasswash-2-s3-10",
-       "spirit": "edinburgh-gin-rhubarb-ginger"
-      }
-     ]
-    },
-    {
-     "name": "Shelf 4",
-     "rows": [
-      {
-       "id": "bar-glasswash-2-s4-1",
-       "spirit": "disaronno"
+       "product": "absolut-vanilia",
+       "cap": 1
       },
       {
        "id": "bar-glasswash-2-s4-2",
-       "spirit": "absolut-vanilia"
+       "product": "absolut-vanilia",
+       "cap": 1
+      },
+      {
+       "id": "bar-glasswash-2-s3-3",
+       "product": "smirnoff-mango-passionfruit",
+       "cap": 1
       },
       {
        "id": "bar-glasswash-2-s4-3",
-       "spirit": "smirnoff-mango-passionfruit"
+       "product": "smirnoff-mango-passionfruit",
+       "cap": 1
+      },
+      {
+       "id": "bar-glasswash-2-s3-4",
+       "product": "smirnoff-raspberry",
+       "cap": 1
       },
       {
        "id": "bar-glasswash-2-s4-4",
-       "spirit": "smirnoff-raspberry"
+       "product": "smirnoff-raspberry",
+       "cap": 1
+      },
+      {
+       "id": "bar-glasswash-2-s3-5",
+       "product": "malibu",
+       "cap": 1
       },
       {
        "id": "bar-glasswash-2-s4-5",
-       "spirit": "malibu"
+       "product": "malibu",
+       "cap": 1
+      },
+      {
+       "id": "bar-glasswash-2-s3-6",
+       "product": "archers",
+       "cap": 1
       },
       {
        "id": "bar-glasswash-2-s4-6",
-       "spirit": "archers"
+       "product": "archers",
+       "cap": 1
+      },
+      {
+       "id": "bar-glasswash-2-s3-7",
+       "product": "captain-morgan-tiki",
+       "cap": 1
       },
       {
        "id": "bar-glasswash-2-s4-7",
-       "spirit": "captain-morgan-tiki"
+       "product": "captain-morgan-tiki",
+       "cap": 1
+      },
+      {
+       "id": "bar-glasswash-2-s3-8",
+       "product": "bells",
+       "cap": 1
       },
       {
        "id": "bar-glasswash-2-s4-8",
-       "spirit": "bells"
+       "product": "bells",
+       "cap": 1
+      },
+      {
+       "id": "bar-glasswash-2-s3-9",
+       "product": "beefeater-blood-orange",
+       "cap": 1
       },
       {
        "id": "bar-glasswash-2-s4-9",
-       "spirit": "beefeater-blood-orange"
+       "product": "beefeater-blood-orange",
+       "cap": 1
+      },
+      {
+       "id": "bar-glasswash-2-s3-10",
+       "product": "edinburgh-gin-rhubarb-ginger",
+       "cap": 1
       },
       {
        "id": "bar-glasswash-2-s4-10",
-       "spirit": "edinburgh-gin-rhubarb-ginger"
+       "product": "edinburgh-gin-rhubarb-ginger",
+       "cap": 1
       }
      ]
     }
@@ -2896,57 +2968,57 @@
      "rows": [
       {
        "id": "bar-shots-s1-1",
-       "spirit": "corkys-blueberry",
+       "product": "corkys-blueberry",
        "cap": 3
       },
       {
        "id": "bar-shots-s1-2",
-       "spirit": "corkys-mango",
+       "product": "corkys-mango",
        "cap": 3
       },
       {
        "id": "bar-shots-s1-3",
-       "spirit": "corkys-apple",
+       "product": "corkys-apple",
        "cap": 3
       },
       {
        "id": "bar-shots-s1-4",
-       "spirit": "corkys-cherry",
+       "product": "corkys-cherry",
        "cap": 3
       },
       {
        "id": "bar-shots-s1-5",
-       "spirit": "kahlua",
+       "product": "kahlua",
        "cap": 3
       },
       {
        "id": "bar-shots-s1-6",
-       "spirit": "baileys",
+       "product": "baileys",
        "cap": 3
       },
       {
        "id": "bar-shots-s1-7",
-       "spirit": "chambord",
+       "product": "chambord",
        "cap": 3
       },
       {
        "id": "bar-shots-s1-8",
-       "spirit": "tequila-rose",
+       "product": "tequila-rose",
        "cap": 3
       },
       {
        "id": "bar-shots-s1-9",
-       "spirit": "flavar-strawberry-lime",
+       "product": "flavar-strawberry-lime",
        "cap": 1
       },
       {
        "id": "bar-shots-s1-10",
-       "spirit": "flavar-blueberry-lemon",
+       "product": "flavar-blueberry-lemon",
        "cap": 1
       },
       {
        "id": "bar-shots-s1-11",
-       "spirit": "flavar-salted-caramel",
+       "product": "flavar-salted-caramel",
        "cap": 1
       }
      ]
@@ -2962,55 +3034,68 @@
      "rows": [
       {
        "id": "bar-iorders-s1-1",
-       "spirit": "glenfiddich"
+       "product": "glenfiddich",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s1-2",
-       "spirit": "johnnie-walker"
+       "product": "johnnie-walker",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s1-3",
-       "spirit": "jameson"
+       "product": "jameson",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s1-4",
-       "spirit": "jameson"
+       "product": "jameson",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s1-5",
-       "spirit": "captain-morgan-white-rum"
+       "product": "captain-morgan-white-rum",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s1-6",
-       "spirit": "tanqueray-no-ten"
+       "product": "tanqueray-no-ten",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s1-7",
-       "spirit": "hendricks"
+       "product": "hendricks",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s1-8",
-       "spirit": "grey-goose"
+       "product": "grey-goose",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s1-9",
-       "spirit": "xix-mixed-berry"
+       "product": "xix-mixed-berry",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s1-10",
-       "spirit": "au-juicy-peach"
+       "product": "au-juicy-peach",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s1-11",
-       "spirit": "pimms"
+       "product": "pimms",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s1-12",
-       "spirit": "cascabel-coffee-tequila"
+       "product": "cascabel-coffee-tequila",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s1-13",
-       "spirit": "pineapple-tequila"
+       "product": "pineapple-tequila",
+       "cap": 1
       }
      ]
     },
@@ -3019,59 +3104,73 @@
      "rows": [
       {
        "id": "bar-iorders-s2-1",
-       "spirit": "jack-daniels-apple"
+       "product": "jack-daniels-apple",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s2-2",
-       "spirit": "southern-comfort"
+       "product": "southern-comfort",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s2-3",
-       "spirit": "courvoisier"
+       "product": "courvoisier",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s2-4",
-       "spirit": "fireball"
+       "product": "fireball",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s2-5",
-       "spirit": "bombay-sapphire"
+       "product": "bombay-sapphire",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s2-6",
-       "spirit": "beefeater-blood-orange"
+       "product": "beefeater-blood-orange",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s2-7",
-       "spirit": "tanqueray"
+       "product": "tanqueray",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s2-8",
-       "spirit": "xix-mixed-berry"
+       "product": "xix-mixed-berry",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s2-9",
-       "spirit": "au-juicy-peach"
+       "product": "au-juicy-peach",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s2-10",
-       "spirit": "aperol"
+       "product": "aperol",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s2-11",
-       "spirit": "pimms"
+       "product": "pimms",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s2-12",
-       "spirit": "sambuca-white"
+       "product": "sambuca-white",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s2-13",
-       "spirit": "sambuca-raspberry"
+       "product": "sambuca-raspberry",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s2-14",
-       "spirit": "sambuca-black"
+       "product": "sambuca-black",
+       "cap": 1
       }
      ]
     },
@@ -3080,181 +3179,218 @@
      "rows": [
       {
        "id": "bar-iorders-s3-1",
-       "spirit": "jack-daniels"
+       "product": "jack-daniels",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s3-2",
-       "spirit": "southern-comfort"
+       "product": "southern-comfort",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s3-3",
-       "spirit": "courvoisier"
+       "product": "courvoisier",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s3-4",
-       "spirit": "bacardi"
+       "product": "bacardi",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s3-5",
-       "spirit": "edinburgh-gin-rhubarb-ginger"
+       "product": "edinburgh-gin-rhubarb-ginger",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s3-6",
-       "spirit": "bombay-sapphire"
+       "product": "bombay-sapphire",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s3-7",
-       "spirit": "beefeater-blood-orange"
+       "product": "beefeater-blood-orange",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s3-8",
-       "spirit": "tanqueray"
+       "product": "tanqueray",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s3-9",
-       "spirit": "flavar-strawberry-lime"
+       "product": "flavar-strawberry-lime",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s3-10",
-       "spirit": "aperol"
+       "product": "aperol",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s3-11",
-       "spirit": "limoncello"
+       "product": "limoncello",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s3-12",
-       "spirit": "cointreau"
+       "product": "cointreau",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s3-13",
-       "spirit": "strika"
+       "product": "strika",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s3-14",
-       "spirit": "tequila"
+       "product": "tequila",
+       "cap": 1
       }
      ]
     },
     {
-     "name": "Shelf 4",
+     "name": "Shelves 4 & 5",
      "rows": [
       {
        "id": "bar-iorders-s4-1",
-       "spirit": "disaronno"
+       "product": "disaronno",
+       "cap": 1
+      },
+      {
+       "id": "bar-iorders-s5-1",
+       "product": "disaronno",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s4-2",
-       "spirit": "bells"
-      },
-      {
-       "id": "bar-iorders-s4-3",
-       "spirit": "malibu"
-      },
-      {
-       "id": "bar-iorders-s4-4",
-       "spirit": "captain-morgan"
-      },
-      {
-       "id": "bar-iorders-s4-5",
-       "spirit": "captain-morgan-tiki"
-      },
-      {
-       "id": "bar-iorders-s4-6",
-       "spirit": "kraken"
-      },
-      {
-       "id": "bar-iorders-s4-7",
-       "spirit": "gordons"
-      },
-      {
-       "id": "bar-iorders-s4-8",
-       "spirit": "gordons-pink"
-      },
-      {
-       "id": "bar-iorders-s4-9",
-       "spirit": "absolut-vanilia"
-      },
-      {
-       "id": "bar-iorders-s4-10",
-       "spirit": "smirnoff-mango-passionfruit"
-      },
-      {
-       "id": "bar-iorders-s4-11",
-       "spirit": "smirnoff-raspberry"
-      },
-      {
-       "id": "bar-iorders-s4-12",
-       "spirit": "smirnoff"
-      },
-      {
-       "id": "bar-iorders-s4-13",
-       "spirit": "archers"
-      },
-      {
-       "id": "bar-iorders-s4-14",
-       "spirit": "corkys-cherry"
-      }
-     ]
-    },
-    {
-     "name": "Shelf 5",
-     "rows": [
-      {
-       "id": "bar-iorders-s5-1",
-       "spirit": "disaronno"
+       "product": "bells",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s5-2",
-       "spirit": "bells"
+       "product": "bells",
+       "cap": 1
+      },
+      {
+       "id": "bar-iorders-s4-3",
+       "product": "malibu",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s5-3",
-       "spirit": "malibu"
+       "product": "malibu",
+       "cap": 1
+      },
+      {
+       "id": "bar-iorders-s4-4",
+       "product": "captain-morgan",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s5-4",
-       "spirit": "captain-morgan"
+       "product": "captain-morgan",
+       "cap": 1
+      },
+      {
+       "id": "bar-iorders-s4-5",
+       "product": "captain-morgan-tiki",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s5-5",
-       "spirit": "captain-morgan-tiki"
+       "product": "captain-morgan-tiki",
+       "cap": 1
+      },
+      {
+       "id": "bar-iorders-s4-6",
+       "product": "kraken",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s5-6",
-       "spirit": "kraken"
+       "product": "kraken",
+       "cap": 1
+      },
+      {
+       "id": "bar-iorders-s4-7",
+       "product": "gordons",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s5-7",
-       "spirit": "gordons"
+       "product": "gordons",
+       "cap": 1
+      },
+      {
+       "id": "bar-iorders-s4-8",
+       "product": "gordons-pink",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s5-8",
-       "spirit": "gordons-pink"
+       "product": "gordons-pink",
+       "cap": 1
+      },
+      {
+       "id": "bar-iorders-s4-9",
+       "product": "absolut-vanilia",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s5-9",
-       "spirit": "absolut-vanilia"
+       "product": "absolut-vanilia",
+       "cap": 1
+      },
+      {
+       "id": "bar-iorders-s4-10",
+       "product": "smirnoff-mango-passionfruit",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s5-10",
-       "spirit": "smirnoff-mango-passionfruit"
+       "product": "smirnoff-mango-passionfruit",
+       "cap": 1
+      },
+      {
+       "id": "bar-iorders-s4-11",
+       "product": "smirnoff-raspberry",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s5-11",
-       "spirit": "smirnoff-raspberry"
+       "product": "smirnoff-raspberry",
+       "cap": 1
+      },
+      {
+       "id": "bar-iorders-s4-12",
+       "product": "smirnoff",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s5-12",
-       "spirit": "smirnoff"
+       "product": "smirnoff",
+       "cap": 1
+      },
+      {
+       "id": "bar-iorders-s4-13",
+       "product": "archers",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s5-13",
-       "spirit": "archers"
+       "product": "archers",
+       "cap": 1
+      },
+      {
+       "id": "bar-iorders-s4-14",
+       "product": "corkys-cherry",
+       "cap": 1
       },
       {
        "id": "bar-iorders-s5-14",
-       "spirit": "volare-blue-curacao"
+       "product": "volare-blue-curacao",
+       "cap": 1
       }
      ]
     }
@@ -3265,89 +3401,97 @@
    "name": "Speed rails",
    "shelves": [
     {
-     "name": "Speed rail 1",
+     "name": "Speed rails 1–3",
      "rows": [
       {
        "id": "bar-rails-s1-1",
-       "spirit": "smirnoff"
+       "product": "smirnoff",
+       "cap": 1
+      },
+      {
+       "id": "bar-rails-s2-1",
+       "product": "smirnoff",
+       "cap": 1
+      },
+      {
+       "id": "bar-rails-s3-1",
+       "product": "smirnoff",
+       "cap": 1
       },
       {
        "id": "bar-rails-s1-2",
-       "spirit": "captain-morgan"
-      },
-      {
-       "id": "bar-rails-s1-3",
-       "spirit": "gordons-pink"
-      },
-      {
-       "id": "bar-rails-s1-4",
-       "spirit": "gordons"
-      },
-      {
-       "id": "bar-rails-s1-5",
-       "spirit": "blackcurrant-cordial"
-      },
-      {
-       "id": "bar-rails-s1-6",
-       "spirit": "lime-cordial"
-      }
-     ]
-    },
-    {
-     "name": "Speed rail 2",
-     "rows": [
-      {
-       "id": "bar-rails-s2-1",
-       "spirit": "smirnoff"
+       "product": "captain-morgan",
+       "cap": 1
       },
       {
        "id": "bar-rails-s2-2",
-       "spirit": "captain-morgan"
-      },
-      {
-       "id": "bar-rails-s2-3",
-       "spirit": "gordons-pink"
-      },
-      {
-       "id": "bar-rails-s2-4",
-       "spirit": "gordons"
-      },
-      {
-       "id": "bar-rails-s2-5",
-       "spirit": "blackcurrant-cordial"
-      },
-      {
-       "id": "bar-rails-s2-6",
-       "spirit": "lime-cordial"
-      }
-     ]
-    },
-    {
-     "name": "Speed rail 3",
-     "rows": [
-      {
-       "id": "bar-rails-s3-1",
-       "spirit": "smirnoff"
+       "product": "captain-morgan",
+       "cap": 1
       },
       {
        "id": "bar-rails-s3-2",
-       "spirit": "captain-morgan"
+       "product": "captain-morgan",
+       "cap": 1
+      },
+      {
+       "id": "bar-rails-s1-3",
+       "product": "gordons-pink",
+       "cap": 1
+      },
+      {
+       "id": "bar-rails-s2-3",
+       "product": "gordons-pink",
+       "cap": 1
       },
       {
        "id": "bar-rails-s3-3",
-       "spirit": "gordons-pink"
+       "product": "gordons-pink",
+       "cap": 1
+      },
+      {
+       "id": "bar-rails-s1-4",
+       "product": "gordons",
+       "cap": 1
+      },
+      {
+       "id": "bar-rails-s2-4",
+       "product": "gordons",
+       "cap": 1
       },
       {
        "id": "bar-rails-s3-4",
-       "spirit": "gordons"
+       "product": "gordons",
+       "cap": 1
+      },
+      {
+       "id": "bar-rails-s1-5",
+       "product": "blackcurrant-cordial",
+       "cap": 1
+      },
+      {
+       "id": "bar-rails-s2-5",
+       "product": "blackcurrant-cordial",
+       "cap": 1
       },
       {
        "id": "bar-rails-s3-5",
-       "spirit": "blackcurrant-cordial"
+       "product": "blackcurrant-cordial",
+       "cap": 1
+      },
+      {
+       "id": "bar-rails-s1-6",
+       "product": "lime-cordial",
+       "cap": 1
+      },
+      {
+       "id": "bar-rails-s2-6",
+       "product": "lime-cordial",
+       "cap": 1
       },
       {
        "id": "bar-rails-s3-6",
-       "spirit": "lime-cordial"
+       "product": "lime-cordial",
+       "cap": 1
       }
      ]
     }

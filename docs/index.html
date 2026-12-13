@@ -59,7 +59,7 @@ main{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:18px;
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);
   padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-.tabs-in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.tabs-in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .tabs button{height:48px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-family:var(--display);font-size:19px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
 .tabs button[aria-current="page"]{background:var(--sunk);color:var(--fg)}
 .badge{display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--accent);color:var(--accent-fg);font-size:15px;line-height:22px;font-variant-numeric:tabular-nums}
@@ -123,11 +123,9 @@ main{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:18px;
 .out-btn{padding:0 6px;font-size:13px;line-height:1.15;color:var(--muted)}
 .row.is-out{background:var(--sunk);border-style:dashed}
 .row.is-out .pname{color:var(--muted);text-decoration:line-through}
-.pick-li.sp{grid-template-columns:1fr auto}
-.sprow{display:grid;grid-template-columns:1fr 52px 3ch 52px;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
-.sprow button{height:46px;border-radius:8px;border:1px solid var(--line);background:var(--sunk);font-family:var(--display);font-size:21px;font-weight:600}
-.sprow output{text-align:center;font-family:var(--display);font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
-.sprow.is-short .pname,.sprow.is-short output{color:var(--short)}
+.mode{display:flex;gap:3px;background:var(--sunk);border:1px solid var(--line);border-radius:11px;padding:3px}
+.mode button{height:36px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-family:var(--display);font-size:17px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.mode button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
 .box{width:28px;height:28px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;font-weight:700;color:transparent}
 .qty{font-family:var(--display);font-size:34px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 .from{color:var(--muted);font-size:13px}
@@ -190,7 +188,7 @@ html:has(.grab:not([hidden])){overflow:hidden}
 </style>
 
 <header class="top"><div class="top-in">
-  <div class="brand">Bottling Up</div>
+  <div class="mode" id="mode" role="group" aria-label="What you're restocking"></div>
   <div class="top-right"><button class="undo" id="undo" data-act="undo" disabled>Undo</button>
     <button class="tally" id="tally" data-act="tab" data-tab="pick"></button></div>
 </div><div class="chips shelfbar" id="fridgebar" role="group" aria-label="Fridges"></div>
@@ -228,18 +226,24 @@ function sample() {
 
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch {}
-if (!S || !Array.isArray(S.fridges)) S = sample();
+if (!S || !Array.isArray(S.fridges)) S = sample(); // bottle fridges, always at the top of S
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 navigator.storage?.persist?.().catch(() => {}); // ask iOS not to clear this app's data when space runs low
 const ui = { armed: null, open: null, msg: '', bad: false, stocked: 0 };
+// Bottles or spirits: the whole app works on one at a time. Bottles live at the top of S as always; spirits live in
+// S.sp with the same fields (fridges = back bars, products = spirits, counts, got, oos, scope, fridge, sort, pace).
+const D = () => S.mode === 'spirits' ? (S.sp ??= { products: [], fridges: [], counts: {}, got: {} }) : S;
+const W = () => S.mode === 'spirits'
+  ? { fridge: 'back bar', fridges: 'back bars', Fridge: 'Back bar', Fridges: 'Back bars', row: 'spot', rows: 'spots', Row: 'Spot', list: 'spirits list', product: 'spirit' }
+  : { fridge: 'fridge', fridges: 'fridges', Fridge: 'Fridge', Fridges: 'Fridges', row: 'row', rows: 'rows', Row: 'Row', list: 'bottling up list', product: 'product' };
 
-const prod = id => S.products.find(p => p.id === id);
-const allRows = () => S.fridges.flatMap(f => f.shelves.flatMap(sh => sh.rows.map(r => ({ f, r }))));
-const present = r => Math.min(S.counts[r.id] ?? r.cap, r.cap);
+const prod = id => D().products.find(p => p.id === id);
+const allRows = () => D().fridges.flatMap(f => f.shelves.flatMap(sh => sh.rows.map(r => ({ f, r }))));
+const present = r => Math.min(D().counts[r.id] ?? r.cap, r.cap);
 const need = r => r.cap - present(r);
-const isOos = pid => !!S.oos?.[pid];
+const isOos = pid => !!D().oos?.[pid];
 // Which fridges the pick list covers; none chosen means all of them
-const scope = () => (S.scope || []).filter(id => S.fridges.some(f => f.id === id));
+const scope = () => (D().scope || []).filter(id => D().fridges.some(f => f.id === id));
 const inScope = f => { const s = scope(); return !s.length || s.includes(f.id); };
 const fridgeNeed = f => f.shelves.reduce((t, sh) => t + sh.rows.reduce((u, r) => u + (isOos(r.product) ? 0 : need(r)), 0), 0);
 const groups = sh => { const m = new Map(); sh.rows.forEach(r => m.set(r.product, [...(m.get(r.product) || []), r])); return [...m.values()]; };
@@ -258,12 +262,12 @@ function pickList() {
     it.from.set(f.name, (it.from.get(f.name) || 0) + n);
     by.set(r.product, it);
   }
-  const order = id => S.products.findIndex(p => p.id === id);
+  const order = id => D().products.findIndex(p => p.id === id);
   // "Biggest first" sorts by what's still left to grab, so finished items drop to the bottom
   const left = i => i.qty - grabbed(i);
   // "Most urgent" sorts by how empty it is upstairs: the share of its rows still missing, in its emptiest fridge
-  const empty = i => Math.max(...Object.entries(i.by).map(([fid, q]) => (q - Math.min(S.got?.[i.pid]?.[fid] || 0, q)) / cap[i.pid + ' ' + fid]));
-  const key = { big: left, urgent: empty }[S.sort];
+  const empty = i => Math.max(...Object.entries(i.by).map(([fid, q]) => (q - Math.min(D().got?.[i.pid]?.[fid] || 0, q)) / cap[i.pid + ' ' + fid]));
+  const key = { big: left, urgent: empty }[D().sort];
   return [...by.values()].sort((a, b) => (key ? key(b) - key(a) : 0) || order(a.pid) - order(b.pid));
 }
 
@@ -281,36 +285,36 @@ const armBtn = (key, label, cls = 'btn danger') =>
 function card(rows) {
   const pid = rows[0].product, name = prod(pid)?.name ?? 'Unknown product', ids = rows.map(r => r.id).join(',');
   const cap = rows.reduce((t, r) => t + r.cap, 0), n = rows.reduce((t, r) => t + need(r), 0);
-  const holds = rows.length === 1 ? `Row holds ${cap}`
-    : rows.every(r => r.cap === rows[0].cap) ? `${rows.length} rows × ${rows[0].cap} · holds ${cap}` : `${rows.length} rows · holds ${cap}`;
+  const w = W(), holds = rows.length === 1 ? `${w.Row} holds ${cap}`
+    : rows.every(r => r.cap === rows[0].cap) ? `${rows.length} ${w.rows} × ${rows[0].cap} · holds ${cap}` : `${rows.length} ${w.rows} · holds ${cap}`;
   if (isOos(pid)) return `<div class="row is-out"><div class="row-head">
-      <div><div class="pname">${esc(name)}</div><div class="cap">Out of stock, skip ${rows.length > 1 ? 'these rows' : 'this row'}</div></div>
+      <div><div class="pname">${esc(name)}</div><div class="cap">Out of stock, skip ${rows.length > 1 ? `these ${w.rows}` : `this ${w.row}`}</div></div>
       <button class="btn small" data-act="instock" data-pid="${pid}">Back in stock</button></div></div>`;
   const step = rows.length > 1 ? rows.length : prod(pid)?.stack || 1;
   const b = (v, label, attrs = '') => `<button data-act="need" data-rows="${ids}" data-n="${v}"${attrs}>${label}</button>`;
   const ctl = cap <= 12
     ? `<div class="nums" role="group" aria-label="Bottles needed">${Array.from({ length: cap + 1 }, (_, k) => b(k, k, ` aria-pressed="${k === n}"`)).join('')}</div>`
     : `<div class="stepper">${b(n - 1, '−', ' aria-label="Need one fewer"')}<output>${n}</output>${b(n + 1, '+', ' aria-label="Need one more"')}
-        ${step > 1 ? b(n + step, `+${step}`, ` aria-label="${rows.length > 1 ? `Need one more from each of the ${rows.length} rows` : `Need ${step} more, one stack`}"`) : ''}${b(0, 'Full', ' aria-label="Row is full"')}</div>`;
+        ${step > 1 ? b(n + step, `+${step}`, ` aria-label="${rows.length > 1 ? `Need one more from each of the ${rows.length} ${w.rows}` : `Need ${step} more, one stack`}"`) : ''}${b(0, 'Full', ` aria-label="${w.Row} is full"`)}</div>`;
   return `<div class="row${n ? ' is-short' : ''}"><div class="row-head">
       <div><div class="pname">${esc(name)}</div><div class="cap">${holds}</div></div>
       <span class="need${n ? '' : ' ok'}">${n ? `Need ${n}` : 'Full'}</span></div>${ctl}</div>`;
 }
 
 function renderCount() {
-  if (!S.fridges.length) return `<div class="empty">No fridges yet. Add them in Setup.</div>`;
-  S.fridge = Math.min(S.fridge, S.fridges.length - 1);
-  const f = S.fridges[S.fridge], last = S.fridge === S.fridges.length - 1;
+  if (!D().fridges.length) return `<div class="empty">No ${W().fridges} yet. Add them in Setup.</div>`;
+  D().fridge = Math.min(D().fridge, D().fridges.length - 1);
+  const f = D().fridges[D().fridge], last = D().fridge === D().fridges.length - 1;
   const shelves = f.shelves.map((sh, si) => `<section class="shelf" id="shelf-${si}">
     <div class="label">${esc(sh.name)}</div>
     ${groups(sh).map(card).join('') || `<div class="hint">No rows on this shelf yet.</div>`}
   </section>`).join('');
-  return `<p class="hint">Tap how many bottles each row needs. Every row starts at 0, so skip the full ones.</p>
-    ${shelves || `<div class="empty">This fridge has no shelves yet. Add them in Setup.</div>`}
+  return `<p class="hint">Tap how many bottles each ${W().row} needs. Every ${W().row} starts at 0, so skip the full ones.</p>
+    ${shelves || `<div class="empty">This ${W().fridge} has no shelves yet. Add them in Setup.</div>`}
     <div class="actions">
       <button class="btn" data-act="fullfridge">Mark ${esc(f.name)} full</button>
       ${last ? `<button class="btn primary" data-act="tab" data-tab="pick">See pick list</button>`
-             : `<button class="btn primary" data-act="fridge" data-i="${S.fridge + 1}">Next: ${esc(S.fridges[S.fridge + 1].name)}</button>`}
+             : `<button class="btn primary" data-act="fridge" data-i="${D().fridge + 1}">Next: ${esc(D().fridges[D().fridge + 1].name)}</button>`}
     </div>`;
 }
 
@@ -320,8 +324,8 @@ const cases = (pid, n) => { const c = prod(pid)?.case; if (!c || n < c) return '
 
 // Grabbed so far: a full tick, or a partial number when the crate couldn't take them all
 // Grabs are kept per fridge, so they count on any list that includes that fridge (All fridges or just one)
-const grabbed = i => Object.entries(i.by).reduce((t, [fid, q]) => t + Math.min(S.got?.[i.pid]?.[fid] || 0, q), 0);
-function setGrabbed(i, n) { const g = ((S.got ??= {})[i.pid] ??= {}); // fill the fridges in order
+const grabbed = i => Object.entries(i.by).reduce((t, [fid, q]) => t + Math.min(D().got?.[i.pid]?.[fid] || 0, q), 0);
+function setGrabbed(i, n) { const g = ((D().got ??= {})[i.pid] ??= {}); // fill the fridges in order
   for (const [fid, q] of Object.entries(i.by)) { const k = Math.max(0, Math.min(n, q)); n -= k; if (k) g[fid] = k; else delete g[fid]; } }
 const item = pid => pickList().find(i => i.pid === pid);
 const isDone = i => grabbed(i) >= i.qty;
@@ -331,11 +335,11 @@ const isDone = i => grabbed(i) >= i.qty;
 // ponytail: one time per product, not split into walking + per-bottle; fine while amounts are similar night to night
 const mix = (old, v) => old ? old * 0.7 + v * 0.3 : v;
 // Fridge time is learned per bottle: a crate run's time divided by the bottles in the crate
-const learnFill = (secs, bottles) => { if (bottles && secs > 0) { const P = (S.pace ??= {}); P._fill = mix(P._fill, secs / bottles); } };
+const learnFill = (secs, bottles) => { if (bottles && secs > 0) { const P = (D().pace ??= {}); P._fill = mix(P._fill, secs / bottles); } };
 function learn(i, was) {
   const n = grabbed(i) - was, now = Date.now(), gap = (now - (ui.lastGrab || 0)) / 1000;
   if (n <= 0) return; ui.lastGrab = ui.lastGot = now;
-  const P = (S.pace ??= {}), expect = (P[i.pid] || P._all || 0) * n / i.qty, crate = ui.crate || 0;
+  const P = (D().pace ??= {}), expect = (P[i.pid] || P._all || 0) * n / i.qty, crate = ui.crate || 0;
   ui.crate = crate + n; // bottles grabbed since the last trip upstairs
   // A gap much longer than this grab should take means you took the crate up and filled the fridges
   // ponytail: guessed from the gap, no button; a long chat in the stockroom gets learned as fridge time (blending softens it)
@@ -345,15 +349,15 @@ function learn(i, was) {
   P[i.pid] = mix(P[i.pid], t); P._all = mix(P._all, t);
 }
 // Seconds left for the unticked part of the list; null until something has been timed
-const secsLeft = items => { const P = S.pace || {}; if (!P._all) return null;
+const secsLeft = items => { const P = D().pace || {}; if (!P._all) return null;
   return items.reduce((t, i) => t + (i.qty - grabbed(i)) / i.qty * (P[i.pid] || P._all), 0); };
 // Fridge time still to come: bottles not grabbed yet plus the ones in the crate now (the rest are already upstairs)
-const fillSecs = items => (S.pace?._fill || 0) * (items.reduce((t, i) => t + i.qty - grabbed(i), 0) + (ui.crate || 0));
+const fillSecs = items => (D().pace?._fill || 0) * (items.reduce((t, i) => t + i.qty - grabbed(i), 0) + (ui.crate || 0));
 const hhmm = d => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 function progress(items) {
   const total = items.reduce((t, i) => t + i.qty, 0), got = items.reduce((t, i) => t + grabbed(i), 0), s = secsLeft(items);
-  const fill = fillSecs(items), inc = fill ? ', fridges included' : '';
-  const when = got >= total ? (ui.stocked === ui.lastGot ? 'All in the fridges' : fill && ui.lastGot ? `Fridges done by ${hhmm(new Date(ui.lastGot + fill * 1000))}` : 'All grabbed')
+  const fill = fillSecs(items), w = W(), inc = fill ? `, ${w.fridges} included` : '';
+  const when = got >= total ? (ui.stocked === ui.lastGot ? `All in the ${w.fridges}` : fill && ui.lastGot ? `${w.Fridges} done by ${hhmm(new Date(ui.lastGot + fill * 1000))}` : 'All grabbed')
     : s == null ? 'Time left shows after a couple of grabs'
     : `About ${Math.max(1, Math.round((s + fill) / 60))} min left${inc} · done by ${hhmm(new Date(Date.now() + (s + fill) * 1000))}`;
   return `<div class="prog" role="progressbar" aria-label="Bottles grabbed" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${got}"><i style="width:${total ? got / total * 100 : 0}%"></i></div>
@@ -385,50 +389,50 @@ function pickItem(i) {
 function renderPick() {
   const items = pickList(), total = items.reduce((t, i) => t + i.qty, 0), left = total - items.reduce((t, i) => t + grabbed(i), 0);
   const done = items.filter(isDone).length, sc = scope();
-  const chips = `<button class="chip" data-act="scope" data-fid="" aria-pressed="${!sc.length}">All fridges</button>` +
-    S.fridges.map(f => { const n = fridgeNeed(f);
+  const chips = `<button class="chip" data-act="scope" data-fid="" aria-pressed="${!sc.length}">All ${W().fridges}</button>` +
+    D().fridges.map(f => { const n = fridgeNeed(f);
       return `<button class="chip" data-act="scope" data-fid="${f.id}" aria-pressed="${sc.includes(f.id)}">${esc(f.name)}${n ? `<span class="n">${n}</span>` : ''}</button>`; }).join('');
-  const forWhat = sc.length ? S.fridges.filter(f => sc.includes(f.id)).map(f => esc(f.name)).join(' + ') : 'all fridges';
+  const forWhat = sc.length ? D().fridges.filter(f => sc.includes(f.id)).map(f => esc(f.name)).join(' + ') : `all ${W().fridges}`;
   const list = items.length ? `<ul class="picks">${items.map(pickItem).join('')}</ul>`
     : `<div class="empty">Nothing to grab for ${forWhat}.</div>`;
-  const outs = S.products.filter(p => isOos(p.id));
+  const outs = D().products.filter(p => isOos(p.id));
   const outList = outs.length ? `<section class="card"><h2>Out of stock</h2>
-      <p class="hint">Left off the list until you mark them back in stock. Starting a new bottling up list keeps these.</p>
+      <p class="hint">Left off the list until you mark them back in stock. Starting a new ${W().list} keeps these.</p>
       <ul class="plist">${outs.map(p => `<li class="line"><span class="pname" style="flex:1">${esc(p.name)}</span>
         <button class="btn small" data-act="instock" data-pid="${p.id}">Back in stock</button></li>`).join('')}</ul></section>` : '';
   return `<div class="label">Grabbing for</div>
-    <div class="chips wrap" role="group" aria-label="Fridges to grab for">${chips}</div>
-    <div class="summary"><span class="big">${left}</span><span>bottles left to grab for ${forWhat}${left < total ? ` (of ${total})` : ''}, ${items.length} product${items.length === 1 ? '' : 's'}</span></div>
+    <div class="chips wrap" role="group" aria-label="${W().Fridges} to grab for">${chips}</div>
+    <div class="summary"><span class="big">${left}</span><span>bottles left to grab for ${forWhat}${left < total ? ` (of ${total})` : ''}, ${items.length} ${W().product}${items.length === 1 ? '' : 's'}</span></div>
     ${items.length ? progress(items) : ''}
     ${items.length ? `<div class="chips wrap" role="group" aria-label="Sort the list">
-      <button class="chip" data-act="sort" data-v="" aria-pressed="${!S.sort}">Stockroom order</button>
-      <button class="chip" data-act="sort" data-v="urgent" aria-pressed="${S.sort === 'urgent'}">Most urgent</button>
-      <button class="chip" data-act="sort" data-v="big" aria-pressed="${S.sort === 'big'}">Biggest first</button></div>
-    <p class="hint">${{ big: 'Biggest amounts first.', urgent: 'Emptiest in the fridges first, so the bar runs out of nothing.' }[S.sort] || 'In the order you walk the stockroom.'} Tap an item once it's in your crate, or tap its number if you could only take some. ${done} of ${items.length} done.</p>` : ''}
+      <button class="chip" data-act="sort" data-v="" aria-pressed="${!D().sort}">Stockroom order</button>
+      <button class="chip" data-act="sort" data-v="urgent" aria-pressed="${D().sort === 'urgent'}">Most urgent</button>
+      <button class="chip" data-act="sort" data-v="big" aria-pressed="${D().sort === 'big'}">Biggest first</button></div>
+    <p class="hint">${{ big: 'Biggest amounts first.', urgent: `Emptiest on the ${W().fridges} first, so the bar runs out of nothing.` }[D().sort] || 'In the order you walk the stockroom.'} Tap an item once it's in your crate, or tap its number if you could only take some. ${done} of ${items.length} done.</p>` : ''}
     ${items.some(i => !isDone(i)) ? `<button class="btn primary" data-act="gstart">Grab mode: one at a time${S.mute ? '' : ', read aloud'}</button>` : ''}
-    ${items.length && items.every(isDone) && ui.stocked !== ui.lastGot ? `<button class="btn primary" data-act="stocked">All in the fridges</button>
-      <p class="hint">Tap when the last bottle is in, so the time left can include filling the fridges.</p>` : ''}
+    ${items.length && items.every(isDone) && ui.stocked !== ui.lastGot ? `<button class="btn primary" data-act="stocked">All in the ${W().fridges}</button>
+      <p class="hint">Tap when the last bottle is in, so the time left can include filling the ${W().fridges}.</p>` : ''}
     ${list}
     ${outList}
-    <div class="actions">${armBtn('newnight', 'Start a new bottling up list')}</div>
-    <p class="hint">Starting a new bottling up list sets every row back to full and clears the ticks.</p>`;
+    <div class="actions">${armBtn('newnight', `Start a new ${W().list}`)}</div>
+    <p class="hint">Starting a new ${W().list} sets every ${W().row} back to full and clears the ticks.</p>`;
 }
 
 function renderSetup() {
   const used = pid => allRows().filter(x => x.r.product === pid).length;
-  const opts = sel => S.products.map(p => `<option value="${p.id}"${p.id === sel ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
-  const products = S.products.map((p, i) => `<li class="pitem" data-pid="${p.id}">
+  const opts = sel => D().products.map(p => `<option value="${p.id}"${p.id === sel ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
+  const products = D().products.map((p, i) => `<li class="pitem" data-pid="${p.id}">
       <span class="idx">${i + 1}</span><span class="handle" aria-hidden="true">≡</span>
       <input id="p-${p.id}" value="${esc(p.name)}" data-ch="pname" data-pid="${p.id}" aria-label="Product name">
       <input id="pc-${p.id}" type="number" inputmode="numeric" min="2" max="200" placeholder="Case" value="${p.case || ''}" data-ch="pcase" data-pid="${p.id}" aria-label="Bottles per case for ${esc(p.name)}">
       <button class="icon" data-act="pmove" data-pid="${p.id}" data-d="-1" aria-label="Move up"${i ? '' : ' disabled'}>↑</button>
-      <button class="icon" data-act="pmove" data-pid="${p.id}" data-d="1" aria-label="Move down"${i < S.products.length - 1 ? '' : ' disabled'}>↓</button>
-      <button class="icon" data-act="pdel" data-pid="${p.id}" aria-label="Delete ${esc(p.name)}" title="${used(p.id) ? 'Used in fridges' : 'Delete'}">✕</button>
+      <button class="icon" data-act="pmove" data-pid="${p.id}" data-d="1" aria-label="Move down"${i < D().products.length - 1 ? '' : ' disabled'}>↓</button>
+      <button class="icon" data-act="pdel" data-pid="${p.id}" aria-label="Delete ${esc(p.name)}" title="${used(p.id) ? `Used in ${W().fridges}` : 'Delete'}">✕</button>
     </li>`).join('');
-  const fridges = S.fridges.map((f, fi) => `<details class="fr" data-fid="${f.id}"${ui.open === f.id ? ' open' : ''}>
+  const fridges = D().fridges.map((f, fi) => `<details class="fr" data-fid="${f.id}"${ui.open === f.id ? ' open' : ''}>
       <summary><span>${esc(f.name)}</span></summary>
       <div class="fr-body">
-        <label class="label" for="f-${f.id}">Fridge name</label>
+        <label class="label" for="f-${f.id}">${W().Fridge} name</label>
         <input id="f-${f.id}" value="${esc(f.name)}" data-ch="fname" data-f="${fi}">
         <p class="hint">↑ ↓ move a row, and past the end of a shelf onto the next one. + adds a copy below it, ✕ removes it. Or hold ≡ and drag it.</p>
         ${f.shelves.map((sh, si) => `<div class="sh">
@@ -445,18 +449,18 @@ function renderSetup() {
           <button class="btn small" data-act="radd" data-f="${fi}" data-s="${si}">Add row</button>
         </div>`).join('')}
         <div class="actions"><button class="btn small" data-act="sadd" data-f="${fi}">Add shelf</button>
-          ${armBtn(`fdel:${fi}`, 'Delete fridge', 'btn small danger')}</div>
+          ${armBtn(`fdel:${fi}`, `Delete ${W().fridge}`, 'btn small danger')}</div>
       </div></details>`).join('');
-  return `${S.sample ? `<div class="banner"><p>These are <b>example fridges</b> so you can try the app. Edit them, or clear them and enter your own.</p>
+  return `${D().sample ? `<div class="banner"><p>These are <b>example fridges</b> so you can try the app. Edit them, or clear them and enter your own.</p>
       <div class="actions">${armBtn('clearsample', 'Clear the examples')}</div></div>` : ''}
-    <section class="card"><h2>Fridges</h2>
-      <p class="hint">Tap a fridge to change its shelves and rows. Each row is one product and how many bottles fit.</p>
-      ${fridges || '<p class="hint">No fridges yet.</p>'}
-      <button class="btn" data-act="fadd">Add fridge</button>
+    <section class="card"><h2>${W().Fridges}</h2>
+      <p class="hint">Tap a ${W().fridge} to change its shelves and ${W().rows}. Each ${W().row} is one ${W().product} and how many bottles fit.</p>
+      ${fridges || `<p class="hint">No ${W().fridges} yet.</p>`}
+      <button class="btn" data-act="fadd">Add ${W().fridge}</button>
     </section>
     <section class="card"><h2>Stockroom order</h2>
       <p class="hint">List products in the order you walk past them in the stockroom. The pick list follows this order. Hold ≡ and drag to move a product.</p>
-      <details class="fr" data-fid="order"${ui.open === 'order' ? ' open' : ''}><summary><span>${S.products.length} products</span></summary><div class="fr-body">
+      <details class="fr" data-fid="order"${ui.open === 'order' ? ' open' : ''}><summary><span>${D().products.length} products</span></summary><div class="fr-body">
       <p class="hint">The Case box is optional. Enter how many bottles come in a case and the pick list shows whole cases, like 1 case + 3. Leave it empty for single bottles.</p>
       <ul class="plist">${products}</ul>
       <div class="addrow"><input id="newp" placeholder="New product, e.g. Guinness 0.0" aria-label="New product name">
@@ -471,9 +475,9 @@ function renderSetup() {
       <input id="rate" type="range" min="0.7" max="1.3" step="0.05" value="${S.rate || 1}" data-ch="rate">
       <button class="btn" data-act="vtest">Test voice</button>
     </section>
-    <section class="card"><h2>Fridge plans and backup</h2>
-      <p class="hint">Get latest fridges downloads the newest fridge plans saved with the app online. It replaces the fridges on this phone but keeps tonight's counts and out-of-stock marks.${S.plans ? ` Your plans are from ${esc(S.plans)}.` : ''}</p>
-      ${armBtn('pull', 'Get latest fridges', 'btn primary')}
+    <section class="card"><h2>${W().Fridge} plans and backup</h2>
+      <p class="hint">Get latest ${W().fridges} downloads the newest ${W().fridge} plans saved with the app online. It replaces the ${W().fridges} on this phone but keeps tonight's counts and out-of-stock marks.${S.mode === 'spirits' ? ' Back bar plans also update by themselves when the app opens with signal.' : ''}${D().plans ? ` Your plans are from ${esc(D().plans)}.` : ''}</p>
+      ${armBtn('pull', `Get latest ${W().fridges}`, 'btn primary')}
       <p class="hint">Copy a backup and paste it into Notes. To restore it, paste it below.</p>
       <div class="actions"><button class="btn" data-act="copy">Copy backup</button></div>
       <textarea id="restore" placeholder="Paste a backup here" aria-label="Backup text"></textarea>
@@ -482,93 +486,41 @@ function renderSetup() {
     </section>`;
 }
 
-// ---- Spirits: back bar plans (from fridges.json) plus a hand-made list of other spirits.
-// S.spirits [{ id, name, n, got }]: n is bottles needed for spirits not on a back bar.
-// S.bars [{ id, name, shelves: [{ name, rows: [{ id, spirit, cap? }] }] }], S.spcounts { rowId: bottles needed }
-const spirits = () => S.spirits ??= [];
-const barRows = () => (S.bars || []).flatMap(b => b.shelves.flatMap(sh => sh.rows));
-const onBar = x => barRows().some(r => r.spirit === x.id);
-const spNeed = x => onBar(x) ? barRows().reduce((t, r) => t + (r.spirit === x.id ? S.spcounts?.[r.id] || 0 : 0), 0) : x.n || 0;
-const spWant = () => spirits().filter(x => spNeed(x) > 0);
-const spView = () => ui.spview || (spWant().length ? 'pick' : 'need');
-// The back bar shown on What's needed, picked with the buttons at the top like the fridges
-const spBar = () => S.tab === 'spirits' && spView() === 'need' && S.bars?.[Math.min(S.bar || 0, S.bars.length - 1)];
-const spotsNeeded = rows => rows.filter(r => S.spcounts?.[r.id]).length;
-// Take back bar plans from fridges.json. Spirits already on the list are matched by name, so their ticks stay.
-// Spirits that were on the old plans but not the new ones (renamed or merged) are dropped; hand-added ones stay.
-function takeBars(d) {
+// Take the back bar plans from fridges.json into spirits mode. Back bars and spirits made on this phone stay,
+// and a hand-added spirit with the same name as one in the plans becomes that one ("Jack Daniels" = "Jack Daniel's").
+function takeSpirits(d) {
   if (!Array.isArray(d.bars)) return;
-  const k = n => n.toLowerCase().replace(/[^a-z0-9]/g, ''); // "Jack Daniels" matches "Jack Daniel's"
-  const L = spirits(), old = new Set(barRows().map(r => r.spirit)), plan = (d.spirits || []).map(p => {
-    const x = L.find(x => x.id === p.id) || L.find(x => k(x.name) === k(p.name)) || { n: 0 };
-    return Object.assign(x, { id: p.id, name: p.name }); });
-  S.spirits = [...plan, ...L.filter(x => !plan.includes(x) && !old.has(x.id))]; // back bar order first
+  const sp = S.sp ??= {}, k = n => n.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const plan = d.spirits || [], byName = new Map(plan.map(p => [k(p.name), p.id])), remap = {};
+  const extra = (sp.products || []).filter(p => { if (plan.some(x => x.id === p.id)) return false;
+    const id = byName.get(k(p.name)); if (id) { remap[p.id] = id; return false; } return true; });
+  const mine = (sp.fridges || []).filter(b => !b.id.startsWith('bar-')); // plan back bars all have ids starting bar-
+  mine.forEach(b => b.shelves.forEach(sh => sh.rows.forEach(r => { r.product = remap[r.product] || r.product; })));
+  const fridges = [...d.bars, ...mine], ids = new Set(fridges.flatMap(f => f.shelves.flatMap(sh => sh.rows.map(r => r.id))));
+  const products = [...plan.map(p => ({ ...p })), ...extra], pids = new Set(products.map(p => p.id));
+  const keep = (o, ok) => Object.fromEntries(Object.entries(o || {}).filter(([x]) => ok.has(x)));
+  Object.assign(sp, { products, fridges, counts: keep(sp.counts, ids), got: keep(sp.got, pids), oos: keep(sp.oos, pids), plans: d.updated || '' });
   S.barsFrom = d.updated;
-  const ids = new Set(d.bars.flatMap(b => b.shelves.flatMap(sh => sh.rows.map(r => r.id))));
-  S.bars = d.bars; S.spcounts = Object.fromEntries(Object.entries(S.spcounts || {}).filter(([k]) => ids.has(k)));
-}
-function renderSpirits() {
-  const L = spirits(), want = spWant(), left = want.filter(x => !x.got).reduce((t, x) => t + spNeed(x), 0);
-  const name = id => esc(L.find(x => x.id === id)?.name ?? 'Unknown spirit');
-  const toGet = want.map(x => `<li class="pick-li sp${x.got ? ' is-done' : ''}">
-      <button class="pick" data-act="spgot" data-id="${x.id}" aria-pressed="${!!x.got}"><span class="box" aria-hidden="true">✓</span>
-        <div class="pname">${esc(x.name)}</div></button>
-      <span class="qty-btn"><span class="qty">${spNeed(x)}</span></span></li>`).join('');
-  // Each spot on a back bar shelf: name, − count +
-  const spot = r => { const n = S.spcounts?.[r.id] || 0, b = (v, l, aria) => `<button data-act="sprow" data-row="${r.id}" data-n="${v}" aria-label="${aria}">${l}</button>`;
-    // A spot can hold more than one bottle (cap), like the shot station's 3 of each
-    return `<div class="sprow${n ? ' is-short' : ''}"><span class="pname">${name(r.spirit)}${r.cap > 1 ? ` <span class="cap">holds ${r.cap}</span>` : ''}</span>${b(n - 1, '−', 'Need one fewer')}<output>${n}</output>${b(Math.min(n + 1, r.cap || 99), '+', 'Need one more')}</div>`; };
-  const bar = spBar(), bi = S.bars?.indexOf(bar), nextBar = bar && S.bars[bi + 1];
-  const barCards = bar ? `${bar.shelves.map((sh, si) => `<section class="shelf" id="shelf-${si}"><div class="label">${esc(sh.name)}</div>${sh.rows.map(spot).join('')}</section>`).join('')}
-      ${nextBar ? `<button class="btn primary" data-act="spbar" data-i="${bi + 1}">Next: ${esc(nextBar.name)}</button>` : ''}` : '';
-  const others = L.filter(x => !onBar(x));
-  const b = (x, v, label, aria) => `<button data-act="spneed" data-id="${x.id}" data-n="${v}" aria-label="${aria}">${label}</button>`;
-  const all = others.map(x => `<div class="row${x.n ? ' is-short' : ''}"><div class="row-head"><div class="pname">${esc(x.name)}</div>
-      <span class="need${x.n ? '' : ' ok'}">${x.n ? `Need ${x.n}` : 'None'}</span></div>
-      ${ui.spedit ? `<div class="addrow"><input id="sp-${x.id}" value="${esc(x.name)}" data-ch="spname" data-id="${x.id}" aria-label="Spirit name">${armBtn(`spdel:${x.id}`, 'Remove', 'btn small danger')}</div>`
-        : `<div class="stepper">${b(x, x.n - 1, '−', 'Need one fewer')}<output>${x.n}</output>${b(x, x.n + 1, '+', 'Need one more')}${b(x, 0, 'None', 'None needed')}</div>`}</div>`).join('');
-  // Two screens, like bottling up: set what's needed, then a pick list of just those
-  const view = spView();
-  const views = `<div class="chips" role="group" aria-label="Spirits screen">
-      <button class="chip" data-act="spview" data-v="need" aria-pressed="${view === 'need'}">What's needed</button>
-      <button class="chip" data-act="spview" data-v="pick" aria-pressed="${view === 'pick'}">Spirits pick list${left ? `<span class="n">${left}</span>` : ''}</button></div>`;
-  if (view === 'pick') return `${views}
-    <div class="summary"><span class="big">${left}</span><span>spirit bottles left to get${want.length ? `, ${want.filter(x => !x.got).length} of ${want.length} spirits` : ''}</span></div>
-    ${want.length ? `<ul class="picks">${toGet}</ul><p class="hint">Tap a spirit once you have it.</p>
-      <div class="actions">${armBtn('spnew', 'Start a new spirits list')}</div>
-      <p class="hint">Starting a new spirits list sets every spirit back to none needed. Your list of spirits stays.</p>`
-      : `<div class="empty">No spirits needed yet.</div><button class="btn primary" data-act="spview" data-v="need">Set what's needed</button>`}`;
-  return `${views}
-    ${barCards ? `<p class="hint">Tap + on each bottle that needs replacing on ${esc(bar.name)}. The same spirit on two spots adds up on the pick list.</p>${barCards}` : ''}
-    <section class="card"><h2>${barCards ? 'Other spirits' : 'All spirits'}</h2>
-      <p class="hint">${barCards ? 'Spirits that aren\'t on a back bar plan yet.' : 'Set how many bottles of each the back bar needs, then open the spirits pick list.'}</p>
-      ${all || '<p class="hint">None yet. Add them below.</p>'}
-      <div class="addrow"><input id="newsp" placeholder="New spirit, e.g. Smirnoff" aria-label="New spirit name">
-        <button class="btn" data-act="spadd">Add</button></div>
-      ${others.length ? `<button class="btn small" data-act="spedit">${ui.spedit ? 'Done editing' : 'Rename or remove spirits'}</button>` : ''}
-    </section>
-    ${want.length ? `<button class="btn primary" data-act="spview" data-v="pick">See spirits pick list</button>` : ''}`;
 }
 
 const main = document.getElementById('main');
 function render() {
-  main.innerHTML = S.tab === 'pick' ? renderPick() : S.tab === 'spirits' ? renderSpirits() : S.tab === 'setup' ? renderSetup() : renderCount();
+  main.innerHTML = S.tab === 'pick' ? renderPick() : S.tab === 'setup' ? renderSetup() : renderCount();
+  document.getElementById('mode').innerHTML = [['', 'Bottles'], ['spirits', 'Spirits']].map(([v, l]) =>
+    `<button data-act="mode" data-v="${v}" aria-pressed="${(S.mode || '') === v}">${l}</button>`).join('');
   const items = pickList(), total = items.reduce((t, i) => t + i.qty - grabbed(i), 0);
   const left = items.filter(i => !isDone(i)).length;
   document.getElementById('tally').innerHTML = `<b>${total}</b> to grab`;
-  const spLeft = spWant().filter(x => !x.got).length, badge = { pick: left, spirits: spLeft };
-  document.getElementById('tabs').innerHTML = [['count', 'Count'], ['pick', 'Pick list'], ['spirits', 'Spirits'], ['setup', 'Setup']].map(([t, l]) =>
-    `<button data-act="tab" data-tab="${t}"${S.tab === t ? ' aria-current="page"' : ''}>${l}${badge[t] ? `<span class="badge">${badge[t]}</span>` : ''}</button>`).join('');
+  document.getElementById('tabs').innerHTML = [['count', 'Count'], ['pick', 'Pick list'], ['setup', 'Setup']].map(([t, l]) =>
+    `<button data-act="tab" data-tab="${t}"${S.tab === t ? ' aria-current="page"' : ''}>${l}${t === 'pick' && left ? `<span class="badge">${left}</span>` : ''}</button>`).join('');
   document.getElementById('undo').disabled = !undoStack.length;
-  // Fridge and shelf buttons stay in the header on the Count screen
-  // Fridge and shelf buttons on Count; back bar and shelf buttons on Spirits → What's needed
-  const f = S.tab === 'count' && S.fridges[S.fridge], bar = spBar(), fb = document.getElementById('fridgebar');
-  const chip = (act, i, on, name, n) => `<button class="chip" data-act="${act}" data-i="${i}" aria-pressed="${on}">${esc(name)}${n ? `<span class="n">${n}</span>` : ''}</button>`;
-  fb.innerHTML = f ? S.fridges.map((x, i) => chip('fridge', i, i === S.fridge, x.name, shortRows(x))).join('')
-    : bar ? S.bars.map((x, i) => chip('spbar', i, x === bar, x.name, spotsNeeded(x.shelves.flatMap(sh => sh.rows)))).join('') : '';
-  if (f) showChip(fb, fb.children[S.fridge]); else if (bar) showChip(fb, fb.children[S.bars.indexOf(bar)]);
-  const shs = f ? f.shelves : bar ? bar.shelves : [];
-  document.getElementById('shelfbar').innerHTML = shs.length > 1 ? shs.map((sh, si) => { const n = f ? shelfShort(sh) : spotsNeeded(sh.rows);
+  // Fridge (or back bar) and shelf buttons stay in the header on the Count screen
+  const f = S.tab === 'count' && D().fridges[D().fridge], fb = document.getElementById('fridgebar');
+  fb.setAttribute('aria-label', W().Fridges);
+  fb.innerHTML = f ? D().fridges.map((x, i) => { const n = shortRows(x);
+    return `<button class="chip" data-act="fridge" data-i="${i}" aria-pressed="${i === D().fridge}">${esc(x.name)}${n ? `<span class="n">${n}</span>` : ''}</button>`; }).join('') : '';
+  if (f) showChip(fb, fb.children[D().fridge]);
+  document.getElementById('shelfbar').innerHTML = f && f.shelves.length > 1 ? f.shelves.map((sh, si) => { const n = shelfShort(sh);
     return `<button class="chip" data-act="shelf" data-s="${si}">${esc(sh.name)}${n ? `<span class="n">${n}</span>` : ''}</button>`; }).join('') : '';
   markShelf();
   renderGrab();
@@ -641,16 +593,19 @@ function mediaOff() {
 document.addEventListener('visibilitychange', () => { if (ui.grab && document.visibilityState === 'visible') keepAwake(); });
 const run = name => apply(() => acts[name](document.body));
 
-const findRow = id => { for (const f of S.fridges) for (const sh of f.shelves) { const r = sh.rows.find(r => r.id === id); if (r) return r; } };
-const edited = () => { S.sample = false; };
+const findRow = id => { for (const f of D().fridges) for (const sh of f.shelves) { const r = sh.rows.find(r => r.id === id); if (r) return r; } };
+const edited = () => { D().sample = false; };
 const note = (msg, bad = false) => { ui.msg = msg; ui.bad = bad; };
 
 const undoStack = [];
-const dataKey = () => { const { tab, fridge, bar, scope, mute, sort, pace, ...d } = S; return JSON.stringify(d); }; // screen position isn't undoable
+// Screen position isn't undoable: which tab, mode, fridge, list scope, sort, mute, and learned times
+const notData = ({ tab, mode, fridge, bar, scope, mute, sort, pace, ...d }) => d;
+const dataKey = () => JSON.stringify({ ...notData(S), sp: S.sp && notData(S.sp) });
 
 const acts = {
   undo: () => { if (!undoStack.length) return false;
-    S = { ...JSON.parse(undoStack.pop()), tab: S.tab, fridge: S.fridge, bar: S.bar, scope: S.scope, mute: S.mute, sort: S.sort, pace: S.pace }; ui.armed = null; ui.edit = null; },
+    const was = S, view = (o, w) => o && w && Object.assign(o, { fridge: w.fridge, scope: w.scope, sort: w.sort, pace: w.pace });
+    S = { ...JSON.parse(undoStack.pop()), tab: was.tab, mode: was.mode, mute: was.mute }; view(S, was); view(S.sp, was.sp); ui.armed = null; ui.edit = null; },
   gstart: () => { if (!ui.crate) ui.lastGrab = Date.now(); ui.grab = { queue: pickList().filter(i => !isDone(i)).map(i => i.pid), i: 0 }; mediaOn(); sayCurrent(); },
   gnext: () => { const it = grabItem(); if (it) { const was = grabbed(it); setGrabbed(it, it.qty); learn(it, was); }
     ui.grab.i++; settle(); sayCurrent(); },
@@ -664,72 +619,64 @@ const acts = {
   vtest: () => { speak('Fever-Tree Tonic. 27.'); return false; },
   gstop: () => { ui.grab = null; mediaOff(); },
   tab: b => { if (b.dataset.tab === 'pick' && S.tab !== 'pick' && !ui.crate) ui.lastGrab = Date.now(); S.tab = b.dataset.tab; ui.msg = ''; scrollTo(0, 0); },
-  fridge: b => { S.fridge = +b.dataset.i; scrollTo(0, 0); },
+  fridge: b => { D().fridge = +b.dataset.i; scrollTo(0, 0); },
   shelf: b => { const el = document.getElementById(`shelf-${b.dataset.s}`);
     scrollTo({ top: el.getBoundingClientRect().top + scrollY - document.querySelector('.top').offsetHeight - 10, behavior: 'smooth' }); return false; },
   // Spread the needed total over the card's rows, filling the first row before the next
   need: b => { let left = Math.max(0, +b.dataset.n);
     for (const id of b.dataset.rows.split(',')) { const r = findRow(id), k = Math.min(r.cap, left); left -= k;
-      if (k) S.counts[id] = r.cap - k; else delete S.counts[id]; } },
-  fullfridge: () => S.fridges[S.fridge].shelves.forEach(sh => sh.rows.forEach(r => delete S.counts[r.id])),
+      if (k) D().counts[id] = r.cap - k; else delete D().counts[id]; } },
+  fullfridge: () => D().fridges[D().fridge].shelves.forEach(sh => sh.rows.forEach(r => delete D().counts[r.id])),
   pick: b => { const i = item(b.dataset.pid), was = grabbed(i); setGrabbed(i, isDone(i) ? 0 : i.qty); learn(i, was); ui.edit = null; },
   qty: b => { ui.edit = ui.edit === b.dataset.pid ? null : b.dataset.pid; },
   got: b => { const i = item(b.dataset.pid), was = grabbed(i); setGrabbed(i, +b.dataset.n); learn(i, was); if (isDone(i)) ui.edit = null; },
-  oos: b => { (S.oos ??= {})[b.dataset.pid] = true; delete S.got?.[b.dataset.pid]; },
-  sort: b => { S.sort = b.dataset.v; },
+  oos: b => { (D().oos ??= {})[b.dataset.pid] = true; delete D().got?.[b.dataset.pid]; },
+  sort: b => { D().sort = b.dataset.v; },
   scope: b => { const id = b.dataset.fid, s = scope();
-    S.scope = !id ? [] : s.includes(id) ? s.filter(x => x !== id) : [...s, id]; },
-  instock: b => { delete S.oos?.[b.dataset.pid]; },
+    D().scope = !id ? [] : s.includes(id) ? s.filter(x => x !== id) : [...s, id]; },
+  instock: b => { delete D().oos?.[b.dataset.pid]; },
   stocked: () => { const gap = (Date.now() - (ui.lastGot || 0)) / 1000; // the last crate run
     ui.stocked = ui.lastGot; if (gap >= 10 && gap < 1800) learnFill(gap, ui.crate); ui.crate = 0; },
-  newnight: b => { if (!armed(b.dataset.key)) return false; ui.crate = 0; S.counts = {}; S.got = {}; S.fridge = 0; S.tab = 'count'; scrollTo(0, 0); },
-  spadd: () => { const el = document.getElementById('newsp'), name = el.value.trim(); if (!name) return false;
-    spirits().push({ id: uid(), name, n: 0 }); },
-  spneed: b => { const x = spirits().find(x => x.id === b.dataset.id); x.n = Math.max(0, +b.dataset.n); if (!x.n) x.got = false; },
-  sprow: b => { const v = Math.max(0, +b.dataset.n), id = b.dataset.row, c = (S.spcounts ??= {});
-    if (v) c[id] = v; else delete c[id];
-    const x = spirits().find(x => x.id === barRows().find(r => r.id === id)?.spirit); if (x && !spNeed(x)) x.got = false; },
-  spgot: b => { const x = spirits().find(x => x.id === b.dataset.id); x.got = !x.got; },
-  spedit: () => { ui.spedit = !ui.spedit; },
-  spview: b => { ui.spview = b.dataset.v; scrollTo(0, 0); },
-  spbar: b => { S.bar = +b.dataset.i; scrollTo(0, 0); },
-  spdel: b => { if (!armed(b.dataset.key)) return false; S.spirits = spirits().filter(x => x.id !== b.dataset.key.split(':')[1]); },
-  spnew: b => { if (!armed(b.dataset.key)) return false; spirits().forEach(x => { x.n = 0; x.got = false; }); S.spcounts = {}; scrollTo(0, 0); },
-  clearsample: b => { if (!armed(b.dataset.key)) return false; S = { products: [], fridges: [], counts: {}, got: {}, tab: 'setup', fridge: 0, spirits: S.spirits, bars: S.bars, spcounts: S.spcounts }; },
+  newnight: b => { if (!armed(b.dataset.key)) return false; ui.crate = 0; D().counts = {}; D().got = {}; D().fridge = 0; S.tab = 'count'; scrollTo(0, 0); },
+  // Switch between bottles and spirits; each keeps its own list, ticks and screen
+  mode: b => { if ((S.mode || '') === b.dataset.v) return false; S.mode = b.dataset.v; ui.edit = null; ui.crate = 0; ui.lastGrab = Date.now(); scrollTo(0, 0); },
+  clearsample: b => { if (!armed(b.dataset.key)) return false; S = { products: [], fridges: [], counts: {}, got: {}, tab: 'setup', fridge: 0, sp: S.sp, barsFrom: S.barsFrom }; },
   padd: () => { const el = document.getElementById('newp'), name = el.value.trim(); if (!name) return false;
-    S.products.push({ id: uid(), name }); edited(); },
-  pmove: b => { const i = S.products.findIndex(p => p.id === b.dataset.pid), j = i + +b.dataset.d;
-    if (j < 0 || j >= S.products.length) return false; [S.products[i], S.products[j]] = [S.products[j], S.products[i]]; edited(); },
+    D().products.push({ id: uid(), name }); edited(); },
+  pmove: b => { const i = D().products.findIndex(p => p.id === b.dataset.pid), j = i + +b.dataset.d;
+    if (j < 0 || j >= D().products.length) return false; [D().products[i], D().products[j]] = [D().products[j], D().products[i]]; edited(); },
   pdel: b => { const n = allRows().filter(x => x.r.product === b.dataset.pid).length;
-    if (n) { note(`Remove it from the ${n} fridge row${n === 1 ? '' : 's'} that use it first.`, true); S.tab = 'setup'; return; }
-    S.products = S.products.filter(p => p.id !== b.dataset.pid); edited(); },
-  fadd: () => { const f = { id: uid(), name: `Fridge ${S.fridges.length + 1}`, shelves: [{ name: 'Top', rows: [] }] };
-    S.fridges.push(f); ui.open = f.id; edited(); },
-  fdel: b => { if (!armed(b.dataset.key)) return false; S.fridges.splice(+b.dataset.key.split(':')[1], 1); edited(); },
-  sadd: b => { S.fridges[+b.dataset.f].shelves.push({ name: `Shelf ${S.fridges[+b.dataset.f].shelves.length + 1}`, rows: [] }); edited(); },
+    if (n) { note(`Remove it from the ${n} ${W().fridge} ${n === 1 ? W().row : W().rows} that use it first.`, true); S.tab = 'setup'; return; }
+    D().products = D().products.filter(p => p.id !== b.dataset.pid); edited(); },
+  fadd: () => { const f = { id: uid(), name: `${W().Fridge} ${D().fridges.length + 1}`, shelves: [{ name: 'Top', rows: [] }] };
+    D().fridges.push(f); ui.open = f.id; edited(); },
+  fdel: b => { if (!armed(b.dataset.key)) return false; D().fridges.splice(+b.dataset.key.split(':')[1], 1); edited(); },
+  sadd: b => { D().fridges[+b.dataset.f].shelves.push({ name: `Shelf ${D().fridges[+b.dataset.f].shelves.length + 1}`, rows: [] }); edited(); },
   sdel: b => { if (!armed(b.dataset.key)) return false; const [, fi, si] = b.dataset.key.split(':').map(Number);
-    S.fridges[fi].shelves.splice(si, 1); edited(); },
-  radd: b => { if (!S.products.length) { note('Add a product to the stockroom list first.', true); return; }
-    const rows = S.fridges[+b.dataset.f].shelves[+b.dataset.s].rows, prev = rows[rows.length - 1];
-    rows.push({ id: uid(), product: prev?.product ?? S.products[0].id, cap: prev?.cap ?? 8 }); edited(); },
+    D().fridges[fi].shelves.splice(si, 1); edited(); },
+  radd: b => { if (!D().products.length) { note('Add a product to the stockroom list first.', true); return; }
+    const rows = D().fridges[+b.dataset.f].shelves[+b.dataset.s].rows, prev = rows[rows.length - 1];
+    rows.push({ id: uid(), product: prev?.product ?? D().products[0].id, cap: prev?.cap ?? 8 }); edited(); },
   // Move a row up or down; past the end of a shelf it goes to the next shelf
-  rmove: b => { const shs = S.fridges[+b.dataset.f].shelves, si = +b.dataset.s, ri = +b.dataset.r, d = +b.dataset.d, rows = shs[si].rows;
+  rmove: b => { const shs = D().fridges[+b.dataset.f].shelves, si = +b.dataset.s, ri = +b.dataset.r, d = +b.dataset.d, rows = shs[si].rows;
     const j = ri + d;
     if (j >= 0 && j < rows.length) [rows[ri], rows[j]] = [rows[j], rows[ri]];
     else if (shs[si + d]) { const [r] = rows.splice(ri, 1); d < 0 ? shs[si + d].rows.push(r) : shs[si + d].rows.unshift(r); }
     else return false; edited(); },
-  rdup: b => { const rows = S.fridges[+b.dataset.f].shelves[+b.dataset.s].rows, r = rows[+b.dataset.r];
+  rdup: b => { const rows = D().fridges[+b.dataset.f].shelves[+b.dataset.s].rows, r = rows[+b.dataset.r];
     rows.splice(+b.dataset.r + 1, 0, { id: uid(), product: r.product, cap: r.cap }); edited(); },
-  rdel: b => { const sh = S.fridges[+b.dataset.f].shelves[+b.dataset.s]; sh.rows = sh.rows.filter(r => r.id !== b.dataset.row);
-    delete S.counts[b.dataset.row]; edited(); },
-  copy: () => { const text = JSON.stringify({ products: S.products, fridges: S.fridges, spirits: S.spirits, bars: S.bars });
+  rdel: b => { const sh = D().fridges[+b.dataset.f].shelves[+b.dataset.s]; sh.rows = sh.rows.filter(r => r.id !== b.dataset.row);
+    delete D().counts[b.dataset.row]; edited(); },
+  copy: () => { const text = JSON.stringify({ products: S.products, fridges: S.fridges, sp: S.sp && { products: S.sp.products, fridges: S.sp.fridges } });
     navigator.clipboard.writeText(text).then(() => { note('Backup copied. Paste it into Notes to keep it safe.'); render(); })
       .catch(() => { note('Copying was blocked. The backup is in the box below, selected, so you can copy it yourself.'); render();
         const t = document.getElementById('restore'); t.value = text; t.select(); });
     return false; },
   pull: b => { if (!armed(b.dataset.key)) return false;
-    note('Getting the latest fridges…'); render();
+    note(`Getting the latest ${W().fridges}…`); render();
     fetch('fridges.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => {
+      if (S.mode === 'spirits') { if (!Array.isArray(d.bars)) throw 0; undoStack.push(dataKey()); takeSpirits(d);
+        note(`Back bars updated${d.updated ? ` to the plans from ${d.updated}` : ''}.`); return; }
       if (!Array.isArray(d.products) || !Array.isArray(d.fridges)) throw 0;
       const rowIds = new Set(d.fridges.flatMap(f => f.shelves.flatMap(sh => sh.rows.map(r => r.id))));
       const pids = new Set(d.products.map(p => p.id));
@@ -745,25 +692,24 @@ const acts = {
       products.sort((a, b) => at(a.id) - at(b.id));
       S = { ...S, sample: false, products, fridges: d.fridges, plans: d.updated || '', order: d.order || S.order,
             counts: keep(S.counts, rowIds), got: keep(S.got, pids), oos: keep(S.oos, pids) };
-      takeBars(d);
+      takeSpirits(d);
       note(`Fridges updated${d.updated ? ` to the plans from ${d.updated}` : ''}.`);
       // Load every bottle picture now, while there's signal, so grab mode has them offline
       products.forEach(p => p.img && fetch(p.img).catch(() => {}));
-    }).catch(() => note("Couldn't get the latest fridges. Check you have signal, then try again.", true))
+    }).catch(() => note(`Couldn't get the latest ${W().fridges}. Check you have signal, then try again.`, true))
       .finally(() => { save(); render(); });
     return false; },
   restore: b => { let d; try { d = JSON.parse(document.getElementById('restore').value); } catch {}
     if (!d || !Array.isArray(d.products) || !Array.isArray(d.fridges)) { ui.armed = null; note("That doesn't look like a backup from this app.", true); return; }
     if (!armed(b.dataset.key)) return false;
-    S = { products: d.products, fridges: d.fridges, counts: {}, got: {}, tab: 'setup', fridge: 0, spirits: d.spirits || S.spirits, bars: d.bars || S.bars }; note('Backup restored.'); },
+    S = { products: d.products, fridges: d.fridges, counts: {}, got: {}, tab: 'setup', fridge: 0, sp: d.sp ? { ...d.sp, counts: {}, got: {} } : S.sp, barsFrom: S.barsFrom }; note('Backup restored.'); },
 };
 const changes = {
   pname: t => { const p = prod(t.dataset.pid), v = t.value.trim(); if (v) p.name = v; },
   pcase: t => { const p = prod(t.dataset.pid), v = parseInt(t.value, 10); if (v >= 2) p.case = Math.min(v, 200); else delete p.case; },
-  fname: t => { const v = t.value.trim(); if (v) S.fridges[+t.dataset.f].name = v; },
-  sname: t => { const v = t.value.trim(); if (v) S.fridges[+t.dataset.f].shelves[+t.dataset.s].name = v; },
+  fname: t => { const v = t.value.trim(); if (v) D().fridges[+t.dataset.f].name = v; },
+  sname: t => { const v = t.value.trim(); if (v) D().fridges[+t.dataset.f].shelves[+t.dataset.s].name = v; },
   rprod: t => { findRow(t.dataset.row).product = t.value; },
-  spname: t => { const v = t.value.trim(); if (v) spirits().find(x => x.id === t.dataset.id).name = v; },
   voice: t => { S.voice = t.value; },
   rate: t => { S.rate = +t.value; },
   rcap: t => { const r = findRow(t.dataset.row), v = parseInt(t.value, 10); if (v >= 1) r.cap = Math.min(v, 48); },
@@ -817,22 +763,40 @@ main.addEventListener('pointerdown', e => { const h = e.target.closest('.handle'
 main.addEventListener('pointermove', e => { if (drag) { drag.y = e.clientY; dragPlace(); } });
 const dragEnd = () => { if (!drag) return; const { el, box } = drag; drag = null;
   apply(() => { if (el.matches('.pitem')) { const pos = new Map([...box.children].map((li, i) => [li.dataset.pid, i]));
-      S.products.sort((a, b) => pos.get(a.id) - pos.get(b.id)); }
-    else { const f = S.fridges.find(x => x.id === box.closest('details').dataset.fid), byId = new Map(f.shelves.flatMap(sh => sh.rows).map(r => [r.id, r]));
+      D().products.sort((a, b) => pos.get(a.id) - pos.get(b.id)); }
+    else { const f = D().fridges.find(x => x.id === box.closest('details').dataset.fid), byId = new Map(f.shelves.flatMap(sh => sh.rows).map(r => [r.id, r]));
       [...box.querySelectorAll('.sh')].forEach((sh, i) => { f.shelves[i].rows = [...sh.querySelectorAll('.rrow')].map(r => byId.get(r.dataset.row)); }); }
     edited(); }); };
 main.addEventListener('pointerup', dragEnd); main.addEventListener('pointercancel', dragEnd);
 
+const wasMode = S.mode; S.mode = ''; // the bottle migrations below work on bottles
 // Cocktail tins and Buzz Ballz are stacked two high, so count them in 2s (new plans carry this themselves)
 for (const id of ['margarita', 'can-espresso-martini', 'can-long-island-iced-tea', 'strawberry-daiquiri-can', 'can-pina-colada', 'blue-buzz-ballz', 'tequila-rita-buzz-ballz', 'strawberry-rita-buzz-ballz']) { const p = prod(id); if (p && p.stack == null) p.stack = 2; }
 // Older versions kept ticks per fridge choice ("pid@fridge-1,fridge-2" or "pid@all"); move them to per fridge
-if (S.picked || S.part) { const was = S.scope;
+if (S.picked || S.part) { const was = D().scope;
   for (const [k, n] of [...Object.entries(S.part || {}), ...Object.entries(S.picked || {}).filter(e => e[1]).map(([k]) => [k, 1e9])]) {
-    const [pid, sc] = k.split('@'); S.scope = sc === 'all' ? [] : sc.split(','); const i = item(pid); if (i) setGrabbed(i, n); }
-  S.scope = was; delete S.picked; delete S.part; save(); }
+    const [pid, sc] = k.split('@'); D().scope = sc === 'all' ? [] : sc.split(','); const i = item(pid); if (i) setGrabbed(i, n); }
+  D().scope = was; delete S.picked; delete S.part; save(); }
+S.mode = wasMode;
+// The first spirits version (13 Dec) kept S.bars / S.spirits / S.spcounts (bottles needed per spot).
+// Move them into spirits mode: a spot's "needed" becomes bottles present, like the fridges.
+if (S.bars && !S.sp) {
+  const rows = S.bars.flatMap(b => b.shelves.flatMap(sh => sh.rows)), counts = {};
+  rows.forEach(r => { const n = S.spcounts?.[r.id]; if (n) counts[r.id] = Math.max(0, (r.cap || 1) - n); });
+  const fridges = S.bars.map(b => ({ id: b.id, name: b.name, shelves: b.shelves.map(sh => ({ name: sh.name,
+    rows: sh.rows.map(r => ({ id: r.id, product: r.spirit, cap: r.cap || 1 })) })) }));
+  const wanted = (S.spirits || []).filter(x => x.n > 0 && !rows.some(r => r.spirit === x.id));
+  if (wanted.length) { const rs = wanted.map(x => ({ id: uid(), product: x.id, cap: x.n }));
+    rs.forEach(r => { counts[r.id] = 0; }); fridges.push({ id: 'other-spirits', name: 'Other spirits', shelves: [{ name: 'Shelf 1', rows: rs }] }); }
+  S.sp = { products: (S.spirits || []).map(({ id, name }) => ({ id, name })), fridges, counts, got: {}, oos: {}, scope: [], fridge: 0, sort: '' };
+  S.barsFrom = 'moved';
+}
+if (S.tab === 'spirits') { S.tab = 'count'; S.mode = 'spirits'; }
+delete S.bars; delete S.spirits; delete S.spcounts; delete S.bar; save();
 render();
-// Back bar plans update by themselves whenever there's signal; counts for spots that still exist are kept
-fetch('fridges.json', { cache: 'no-store' }).then(r => r.json()).then(d => { if (d.updated !== S.barsFrom) { takeBars(d); save(); render(); } }).catch(() => {});
+// Back bar plans update by themselves whenever there's signal; counts for spots that still exist are kept.
+// ponytail: bottle plans still need Get latest fridges, so a half-done bottle list is never reshaped by itself
+fetch('fridges.json', { cache: 'no-store' }).then(r => r.json()).then(d => { if (d.updated !== S.barsFrom) { takeSpirits(d); save(); render(); } }).catch(() => {});
 // Offline support when hosted on its own site; harmlessly fails inside a preview frame.
 if ('serviceWorker' in navigator && isSecureContext) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
